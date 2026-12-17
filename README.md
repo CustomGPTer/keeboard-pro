@@ -33,7 +33,7 @@ KeeBoard Pro is everything in KeeBoard, plus three things for people who want th
 
 ### Everything from KeeBoard
 
-- **UK and US English** with completions and spelling suggestions, glide typing, gestures, and voice typing worked out on the phone.
+- **UK and US English** with predictive text ranked by how common each word is and the word before, next-word suggestions, strict auto-correction, glide typing, gestures, and voice typing worked out on the phone.
 - **3,963 emojis,** offline GIFs and stickers, text shortcuts and an editing panel.
 - **One-handed, split and floating layouts,** your own colours and background, and an encrypted backup. KeeBoard backups restore into KeeBoard Pro.
 
