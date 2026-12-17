@@ -1,9 +1,9 @@
-KeeBoard Pro 1.0.3. Steadier keyboard, shorter keys.
+KeeBoard Pro 1.0.4. Autofill in the bar, smarter auto-correct and new themes.
 
-- The suggestion bar now stays in place whenever word suggestions are on. It is blank until there is something to suggest, so the keyboard no longer jumps up and down as you type. Password and private fields keep the blank bar too, so the keyboard is the same height everywhere.
-- Keys are 15% shorter. New Key height setting in Settings › Preferences › Layout (70% to 120%) if you want them taller or shorter. The suggestion bar and toolbar keep their size.
-- Emojis, GIFs, clipboard and the other panels now open at exactly the keyboard's height.
+- Your saved name, email and passwords from Google or Samsung autofill now show as chips in the suggestion bar (Android 11 and newer), instead of a floating bubble over the keys. Android draws the chips, so the keyboard never sees the details unless you tap one.
+- The area behind the phone's navigation bar is now filled with the keyboard's background colour, so it is no longer see-through on Samsung phones and Android 15 or newer.
+- Auto-correction is now on by default and much stricter. It fixes only obvious misspellings when you press space, such as teh, recieve or becuase, and never changes real words, names, your personal words, or email, web and password boxes.
+- Press backspace straight after a correction to put back what you typed. That word is then left alone.
+- New ready-made themes in Settings › Theme: Dark, Light, Torus, Midnight, Slate, Forest and Ocean, plus Torus Pro (black and gold, like the Pro icon).
 
-KeeBoard Pro is everything in KeeBoard, plus a private clipboard other apps can't read, burn timers that destroy your data when you choose, and an optional PIN and fingerprint lock. It has no internet permission, no account, no adverts and no tracking.
-
-Installs over 1.0.2 and keeps your settings, words, clipboard and lock. Android 10 or later. Permissions: microphone (voice typing only), vibration, start-up notice (so timers carry on after a restart) and fingerprint (optional lock), the same as before.
+Installs over 1.0.3 and keeps your settings and words. Android 10 or later. Permissions: microphone (voice typing only) and vibration, the same as before.
