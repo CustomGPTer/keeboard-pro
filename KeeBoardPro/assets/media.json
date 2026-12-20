@@ -1,0 +1,302 @@
+[
+  {
+    "file": "greeting_00.gif",
+    "kind": "gif",
+    "tags": "hello greeting animated happy message"
+  },
+  {
+    "file": "sticker_00.png",
+    "kind": "sticker",
+    "tags": "hello smile face greeting sticker"
+  },
+  {
+    "file": "greeting_01.gif",
+    "kind": "gif",
+    "tags": "thank you greeting animated happy message"
+  },
+  {
+    "file": "sticker_01.png",
+    "kind": "sticker",
+    "tags": "thank you smile face greeting sticker"
+  },
+  {
+    "file": "greeting_02.gif",
+    "kind": "gif",
+    "tags": "good morning greeting animated happy message"
+  },
+  {
+    "file": "sticker_02.png",
+    "kind": "sticker",
+    "tags": "good morning smile face greeting sticker"
+  },
+  {
+    "file": "greeting_03.gif",
+    "kind": "gif",
+    "tags": "good night greeting animated happy message"
+  },
+  {
+    "file": "sticker_03.png",
+    "kind": "sticker",
+    "tags": "good night smile face greeting sticker"
+  },
+  {
+    "file": "greeting_04.gif",
+    "kind": "gif",
+    "tags": "love you greeting animated happy message"
+  },
+  {
+    "file": "sticker_04.png",
+    "kind": "sticker",
+    "tags": "love you smile face greeting sticker"
+  },
+  {
+    "file": "greeting_05.gif",
+    "kind": "gif",
+    "tags": "miss you greeting animated happy message"
+  },
+  {
+    "file": "sticker_05.png",
+    "kind": "sticker",
+    "tags": "miss you smile face greeting sticker"
+  },
+  {
+    "file": "greeting_06.gif",
+    "kind": "gif",
+    "tags": "well done greeting animated happy message"
+  },
+  {
+    "file": "sticker_06.png",
+    "kind": "sticker",
+    "tags": "well done smile face greeting sticker"
+  },
+  {
+    "file": "greeting_07.gif",
+    "kind": "gif",
+    "tags": "happy birthday greeting animated happy message"
+  },
+  {
+    "file": "sticker_07.png",
+    "kind": "sticker",
+    "tags": "happy birthday smile face greeting sticker"
+  },
+  {
+    "file": "greeting_08.gif",
+    "kind": "gif",
+    "tags": "congratulations greeting animated happy message"
+  },
+  {
+    "file": "sticker_08.png",
+    "kind": "sticker",
+    "tags": "congratulations smile face greeting sticker"
+  },
+  {
+    "file": "greeting_09.gif",
+    "kind": "gif",
+    "tags": "sorry greeting animated happy message"
+  },
+  {
+    "file": "sticker_09.png",
+    "kind": "sticker",
+    "tags": "sorry smile face greeting sticker"
+  },
+  {
+    "file": "greeting_10.gif",
+    "kind": "gif",
+    "tags": "good luck greeting animated happy message"
+  },
+  {
+    "file": "sticker_10.png",
+    "kind": "sticker",
+    "tags": "good luck smile face greeting sticker"
+  },
+  {
+    "file": "greeting_11.gif",
+    "kind": "gif",
+    "tags": "see you soon greeting animated happy message"
+  },
+  {
+    "file": "sticker_11.png",
+    "kind": "sticker",
+    "tags": "see you soon smile face greeting sticker"
+  },
+  {
+    "file": "greeting_12.gif",
+    "kind": "gif",
+    "tags": "thinking of you greeting animated happy message"
+  },
+  {
+    "file": "sticker_12.png",
+    "kind": "sticker",
+    "tags": "thinking of you smile face greeting sticker"
+  },
+  {
+    "file": "greeting_13.gif",
+    "kind": "gif",
+    "tags": "have a great day greeting animated happy message"
+  },
+  {
+    "file": "sticker_13.png",
+    "kind": "sticker",
+    "tags": "have a great day smile face greeting sticker"
+  },
+  {
+    "file": "greeting_14.gif",
+    "kind": "gif",
+    "tags": "cheers greeting animated happy message"
+  },
+  {
+    "file": "sticker_14.png",
+    "kind": "sticker",
+    "tags": "cheers smile face greeting sticker"
+  },
+  {
+    "file": "greeting_15.gif",
+    "kind": "gif",
+    "tags": "you are amazing greeting animated happy message"
+  },
+  {
+    "file": "sticker_15.png",
+    "kind": "sticker",
+    "tags": "you are amazing smile face greeting sticker"
+  },
+  {
+    "file": "greeting_16.gif",
+    "kind": "gif",
+    "tags": "get well soon greeting animated happy message"
+  },
+  {
+    "file": "sticker_16.png",
+    "kind": "sticker",
+    "tags": "get well soon smile face greeting sticker"
+  },
+  {
+    "file": "greeting_17.gif",
+    "kind": "gif",
+    "tags": "sending hugs greeting animated happy message"
+  },
+  {
+    "file": "sticker_17.png",
+    "kind": "sticker",
+    "tags": "sending hugs smile face greeting sticker"
+  },
+  {
+    "file": "greeting_18.gif",
+    "kind": "gif",
+    "tags": "yes! greeting animated happy message"
+  },
+  {
+    "file": "sticker_18.png",
+    "kind": "sticker",
+    "tags": "yes! smile face greeting sticker"
+  },
+  {
+    "file": "greeting_19.gif",
+    "kind": "gif",
+    "tags": "no worries greeting animated happy message"
+  },
+  {
+    "file": "sticker_19.png",
+    "kind": "sticker",
+    "tags": "no worries smile face greeting sticker"
+  },
+  {
+    "file": "greeting_20.gif",
+    "kind": "gif",
+    "tags": "coffee time greeting animated happy message"
+  },
+  {
+    "file": "sticker_20.png",
+    "kind": "sticker",
+    "tags": "coffee time smile face greeting sticker"
+  },
+  {
+    "file": "greeting_21.gif",
+    "kind": "gif",
+    "tags": "on my way greeting animated happy message"
+  },
+  {
+    "file": "sticker_21.png",
+    "kind": "sticker",
+    "tags": "on my way smile face greeting sticker"
+  },
+  {
+    "file": "greeting_22.gif",
+    "kind": "gif",
+    "tags": "happy weekend greeting animated happy message"
+  },
+  {
+    "file": "sticker_22.png",
+    "kind": "sticker",
+    "tags": "happy weekend smile face greeting sticker"
+  },
+  {
+    "file": "greeting_23.gif",
+    "kind": "gif",
+    "tags": "take care greeting animated happy message"
+  },
+  {
+    "file": "sticker_23.png",
+    "kind": "sticker",
+    "tags": "take care smile face greeting sticker"
+  },
+  {
+    "file": "combo_00.png",
+    "kind": "sticker",
+    "tags": "love and sunshine emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_01.png",
+    "kind": "sticker",
+    "tags": "happy hugs emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_02.png",
+    "kind": "sticker",
+    "tags": "super happy emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_03.png",
+    "kind": "sticker",
+    "tags": "you are a star emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_04.png",
+    "kind": "sticker",
+    "tags": "heart eyes emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_05.png",
+    "kind": "sticker",
+    "tags": "sending love emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_06.png",
+    "kind": "sticker",
+    "tags": "party smile emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_07.png",
+    "kind": "sticker",
+    "tags": "warm wishes emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_08.png",
+    "kind": "sticker",
+    "tags": "smile and shine emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_09.png",
+    "kind": "sticker",
+    "tags": "big thank you emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_10.png",
+    "kind": "sticker",
+    "tags": "positive vibes emoji combination sticker heart happy face"
+  },
+  {
+    "file": "combo_11.png",
+    "kind": "sticker",
+    "tags": "best friends emoji combination sticker heart happy face"
+  }
+]

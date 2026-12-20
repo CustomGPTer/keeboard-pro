@@ -1,0 +1,7 @@
+<resources>
+ <style name="KeeTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowSplashScreenBackground">#17191D</item>
+  <item name="android:windowSplashScreenAnimatedIcon">@drawable/icon</item>
+  <item name="android:windowSplashScreenIconBackgroundColor">#1D2025</item>
+ </style>
+</resources>

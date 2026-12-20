@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// KeeBoard Pro – Copyright (C) 2026 Jonathan Jackson – torusapps.com
+// Forks must keep the torusapps.com credit. See NOTICE.
+package com.jonjackson.keeboardpro.validation;
+import android.app.*;
+import android.content.*;
+import android.os.*;
+import java.io.*;
+import com.jonjackson.keeboardpro.*;
+
+/** Burn checks that need the app to be closed, the phone restarted or the keyboard switched. Run with -e phase NAME. */
+public final class LifecycleChecks extends Instrumentation {
+ private final StringBuilder report=new StringBuilder();private Bundle args;
+ private void check(boolean pass,String label){report.append(pass?"PASS ":"FAIL ").append(label).append('\n');if(!pass)throw new AssertionError(label);}
+ @Override public void onCreate(Bundle a){super.onCreate(a);args=a;start();}
+ private void shell(String command)throws Exception{ParcelFileDescriptor fd=getUiAutomation().executeShellCommand(command);try(InputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd)){while(in.read()!=-1){}}}
+ @Override public void onStart(){
+  Bundle result=new Bundle();Context c=getTargetContext();Prefs prefs=new Prefs(c);SecureStore st=SecureStore.get(c);SharedPreferences state=BurnManager.state(c);String phase=args.getString("phase","");
+  try{
+   switch(phase){
+    case "prepare_idle":
+     st.addWord("ClosedAppWord");prefs.put("burn_inactivity",true);prefs.put("inactivity_minutes",1);BurnManager.settingsChanged(c);BurnManager.used(c);
+     state.edit().putLong("prepared_at",System.currentTimeMillis()).commit();check(st.words().contains("ClosedAppWord"),"Prepared: word saved, 1-minute inactivity timer on");break;
+    case "verify_idle":
+     long prepared=state.getLong("prepared_at",0);long burned=state.getLong("last_burn_time",0);
+     check("Inactivity".equals(state.getString("last_burn_reason",""))&&burned>prepared,"Inactivity burn ran by alarm while the app was closed");
+     check(!st.words().contains("ClosedAppWord"),"Word destroyed by the timer");
+     report.append("Burn happened ").append((burned-prepared)/1000).append(" s after the timer was set (timer: 60 s)\n");
+     prefs.put("burn_inactivity",false);BurnManager.settingsChanged(c);break;
+    case "prepare_boot":
+     st.addWord("RestartWord");prefs.put("burn_inactivity",false);prefs.put("burn_repeat",false);prefs.put("burn_restart",true);BurnManager.settingsChanged(c);state.edit().putLong("prepared_at",System.currentTimeMillis()).commit();check(st.words().contains("RestartWord"),"Prepared: word saved, burn on restart on");break;
+    case "verify_boot":
+     check("Phone restart".equals(state.getString("last_burn_reason",""))&&state.getLong("last_burn_time",0)>state.getLong("prepared_at",0),"Burn ran on phone restart");
+     check(!st.words().contains("RestartWord"),"Word destroyed by the restart burn");prefs.put("burn_restart",false);break;
+    case "switch":
+     st.addWord("SwitchWord");prefs.put("burn_switch",true);
+     shell("ime enable com.jonjackson.keeboardpro/.KeeBoardService");shell("ime set com.jonjackson.keeboardpro/.KeeBoardService");
+     Activity a=startActivitySync(new Intent(c,SettingsActivity.class).putExtra("page","test").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+     long until=SystemClock.uptimeMillis()+60000;while(KeeBoardService.currentInstance()==null&&SystemClock.uptimeMillis()<until){runOnMainSync(()->{android.widget.EditText e=find(a.getWindow().getDecorView());if(e!=null){e.requestFocus();((android.view.inputmethod.InputMethodManager)c.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e,android.view.inputmethod.InputMethodManager.SHOW_FORCED);}});SystemClock.sleep(500);}
+     check(KeeBoardService.currentInstance()!=null,"KeeBoard Pro running as the keyboard");
+     shell("ime set com.android.inputmethod.latin/.LatinIME");
+     until=SystemClock.uptimeMillis()+30000;while(st.words().contains("SwitchWord")&&SystemClock.uptimeMillis()<until)SystemClock.sleep(300);
+     check(!st.words().contains("SwitchWord")&&"Keyboard switched".equals(state.getString("last_burn_reason","")),"Switching to another keyboard burns straight away");
+     prefs.put("burn_switch",false);shell("ime set com.jonjackson.keeboardpro/.KeeBoardService");a.finish();break;
+    case "screens":{
+     LockManager.setPin(c,"2468");shell("ime set com.jonjackson.keeboardpro/.KeeBoardService");
+     Activity a2=startActivitySync(new Intent(c,SettingsActivity.class).putExtra("page","test").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+     long until2=SystemClock.uptimeMillis()+60000;while((KeeBoardService.currentInstance()==null||!KeeBoardService.currentInstance().isInputViewShown())&&SystemClock.uptimeMillis()<until2){runOnMainSync(()->{android.widget.EditText e=find(a2.getWindow().getDecorView());if(e!=null){e.requestFocus();((android.view.inputmethod.InputMethodManager)c.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e,android.view.inputmethod.InputMethodManager.SHOW_FORCED);}});SystemClock.sleep(500);}
+     KeeBoardService ks=KeeBoardService.currentInstance();java.lang.reflect.Method m=KeeBoardService.class.getDeclaredMethod("clipboardPanel");m.setAccessible(true);runOnMainSync(()->{try{m.invoke(ks);}catch(Exception e){throw new RuntimeException(e);}});SystemClock.sleep(3000);shot(c,"pinpad");
+     LockManager.remove(c);a2.finish();check(true,"Screens taken");break;}
+    default:check(false,"Unknown phase "+phase);
+   }
+   prefs.p.edit().commit();state.edit().commit();
+   result.putString("stream",report.toString());finish(Activity.RESULT_OK,result);
+  }catch(Throwable e){report.append("ERROR ").append(android.util.Log.getStackTraceString(e));result.putString("stream",report.toString());finish(Activity.RESULT_CANCELED,result);}
+ }
+ private void shot(Context c,String name)throws Exception{android.graphics.Bitmap b=getUiAutomation().takeScreenshot();File d=new File(c.getExternalFilesDir(null),"validation");d.mkdirs();try(FileOutputStream o=new FileOutputStream(new File(d,name+".png"))){b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o);}}
+ private static android.widget.EditText find(android.view.View v){if(v instanceof android.widget.EditText)return (android.widget.EditText)v;if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){android.widget.EditText e=find(g.getChildAt(i));if(e!=null)return e;}}return null;}
+}

@@ -8,6 +8,32 @@
 
 <p align="center"><img src="screens/keeboard-pro-1.webp" width="220" alt="KeeBoard Pro screen 1"> <img src="screens/keeboard-pro-2.webp" width="220" alt="KeeBoard Pro screen 2"> <img src="screens/keeboard-pro-3.webp" width="220" alt="KeeBoard Pro screen 3"></p>
 
+## Open source
+
+KeeBoard Pro is free and open source under the [GNU GPL version 3](LICENSE), with the additional terms in [NOTICE](NOTICE). Anyone can read the code, check what it does and build it themselves.
+
+- **Source code:** the [`KeeBoardPro/`](KeeBoardPro/) folder.
+- **How it is secured:** [SECURITY.md](SECURITY.md) explains the encryption and what it protects against.
+- **Every release is checked:** the [Verify release](../../actions/workflows/verify.yml) workflow builds KeeBoard Pro from this code and confirms the published APK matches it file for file (apart from its signature).
+- **Forks are welcome,** but they must keep the credit "Based on KeeBoard Pro by Jonathan Jackson – torusapps.com" in their About screen, use their own name and icon, and stay under GPL-3.0.
+- **Questions and ideas:** [Torus Apps community](https://github.com/CustomGPTer/torus-community/discussions).
+
+### Build it yourself
+
+Linux or WSL, Python 3, JDK 21, Android SDK Platform 37.2 and Build Tools 37.0.0. Link them into a `toolchain` folder, then build:
+
+```
+cd KeeBoardPro
+mkdir -p toolchain/sdk/build-tools toolchain/sdk/platforms
+ln -s $ANDROID_HOME/build-tools/37.0.0 toolchain/sdk/build-tools/37.0.0
+ln -s $ANDROID_HOME/platforms/android-37.2 toolchain/sdk/platforms/android-37.2
+ln -s /usr/lib/jvm/java-21-openjdk-amd64 toolchain/jdk
+python3 build.py
+python3 ../.github/verify_apk.py KeeBoardPro.apk KeeBoardPro_*.apk
+```
+
+Without the original key, build.py signs your copy with a new key of its own, so it installs as a separate copy. The last line compares your build with an APK downloaded from torusapps.com or the Releases page.
+
 ## About KeeBoard Pro
 
 KeeBoard Pro is everything in KeeBoard, plus three things for people who want their typing to leave no trail: a private clipboard that other apps can't read, burn timers that destroy your data when you choose, and an optional PIN and fingerprint lock. Like KeeBoard, it has no internet permission.
@@ -55,6 +81,6 @@ Full details: [privacy policy](https://torusapps.com/keeboard-pro/privacy/) and 
 
 ---
 
-KeeBoard Pro is developed by Jonathan Jackson and is one of the free Android apps at [Torus Apps](https://torusapps.com/), all with no adverts and no tracking. Questions: [hello@torusapps.com](mailto:hello@torusapps.com).
+KeeBoard Pro is developed by Jonathan Jackson, is open source under GPL-3.0, and is one of the free Android apps at [Torus Apps](https://torusapps.com/), all with no adverts and no tracking. Questions: [hello@torusapps.com](mailto:hello@torusapps.com).
 
 If it's useful to you, you can [buy me a coffee](https://torusapps.com/coffee?from=github). Even one helps, and nothing is ever locked.

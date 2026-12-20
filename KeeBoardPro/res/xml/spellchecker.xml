@@ -1,0 +1,4 @@
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android" android:label="@string/spellchecker" android:settingsActivity="com.jonjackson.keeboardpro.SettingsActivity">
+ <subtype android:label="@string/english_uk" android:subtypeLocale="en_GB" />
+ <subtype android:label="@string/english_us" android:subtypeLocale="en_US" />
+</spell-checker>

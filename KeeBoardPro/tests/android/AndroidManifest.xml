@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.jonjackson.keeboardpro.validation">
+ <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
+ <application android:label="KeeBoard Pro validation" android:hasCode="true"/>
+ <instrumentation android:name="com.jonjackson.keeboardpro.validation.RuntimeChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro runtime checks"/>
+ <instrumentation android:name="com.jonjackson.keeboardpro.validation.NativeChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro native checks"/>
+ <instrumentation android:name="com.jonjackson.keeboardpro.validation.NavigationChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro navigation spacing checks"/>
+<instrumentation android:name="com.jonjackson.keeboardpro.validation.LifecycleChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro burn lifecycle checks"/>
+</manifest>

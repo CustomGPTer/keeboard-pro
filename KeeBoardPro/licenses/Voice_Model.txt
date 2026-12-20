@@ -1,0 +1,5 @@
+Bundled speech recognition model: vosk-model-small-en-us-0.15
+Provider: Alpha Cephei / Vosk project
+Source: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+Licence: Apache License 2.0, as listed by the Vosk project at https://alphacephei.com/vosk/models
+A complete Apache 2.0 licence is included alongside this notice.
