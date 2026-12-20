@@ -30,7 +30,7 @@ jobs:
           ln -s /usr/lib/jvm/java-21-openjdk-amd64 toolchain/jdk
       - name: Build from source (signed with a throwaway key)
         working-directory: KeeBoardPro
-        run: python3 build.py
+        run: sudo python3 build.py
       - name: Download the published APK
         run: gh release download "${{ github.event.release.tag_name || inputs.tag }}" --pattern '*.apk' --dir published
         env:
