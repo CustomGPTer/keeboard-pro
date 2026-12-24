@@ -22,6 +22,8 @@ public final class LanguageEngine {
     private final Map<String,int[]> nextIndex=new HashMap<>();
     private final Map<String,byte[]> nextBoost=new HashMap<>();
     private boolean modelLoaded;
+    /** Real names and words the dictionary doesn't hold (Theo, yoghurt, Southwark): never auto-corrected. */
+    private final Set<String> keep=new HashSet<>();
     private static final Set<String> CALENDAR=new HashSet<>(Arrays.asList("monday","tuesday","wednesday","thursday","friday","saturday","sunday","january","february","march","april","june","july","august","september","october","november","december","christmas","easter"));
     /** Run-together or chat spellings that people type on purpose: never auto-corrected. */
     private static final Set<String> INFORMAL=new HashSet<>(Arrays.asList("noone","alot","aswell","gonna","wanna","gotta","kinda","sorta","dunno","lemme","gimme","innit","yeah","yep","nope","nah","lol","tho","thru","cos","coz","tbh","imo","btw","omg","ffs","idk","nite","luv","pls","plz","thx","ty","u","ur","ya","yh","ok","okey"));
@@ -45,6 +47,8 @@ public final class LanguageEngine {
                 if(n>0){nextIndex.put(prev,Arrays.copyOf(idx,n));nextBoost.put(prev,Arrays.copyOf(boost,n));}}}
         modelLoaded=true;buildPrefixTable();
     }
+    /** Optional list of real names and words, one per line, that auto-correction must leave alone. */
+    public synchronized void loadKeep(Reader reader)throws IOException{try(BufferedReader br=new BufferedReader(reader)){String l;while((l=br.readLine())!=null){l=l.trim();if(!l.isEmpty())keep.add(l);}}}
     public synchronized boolean hasModel(){return modelLoaded;}
     private void buildPrefixTable(){
         topByPrefix.clear();Integer[] order=new Integer[words.length];for(int i=0;i<order.length;i++)order[i]=i;
@@ -60,7 +64,8 @@ public final class LanguageEngine {
     public synchronized void setPersonal(Collection<String> values){personal.clear();personalCased.clear();for(String s:values){String low=normalize(s);personal.add(low);if(!s.equals(low))personalCased.put(low,s.replace('’','\''));}}
     public synchronized boolean contains(String word){String n=normalize(word);return index.containsKey(n)||personal.contains(n);}
     public static String normalize(String s){return s.toLowerCase(Locale.ROOT).replace('’','\'');}
-    public static String trailingWord(String s){int i=s.length();while(i>0){char c=s.charAt(i-1);if(!Character.isLetter(c)&&c!='\''&&c!='’')break;i--;}return s.substring(i);}
+    /** The letters just before the cursor, without an opening quote mark: 'hel gives hel. */
+    public static String trailingWord(String s){int i=s.length();while(i>0){char c=s.charAt(i-1);if(!Character.isLetter(c)&&c!='\''&&c!='’')break;i--;}while(i<s.length()&&!Character.isLetter(s.charAt(i)))i++;return s.substring(i);}
     /** The word before the one being typed (or before the cursor after a space), lower case; empty at the start of a sentence. */
     public static String previousWord(String before){
         int i=before.length();while(i>0&&(Character.isLetter(before.charAt(i-1))||before.charAt(i-1)=='\''||before.charAt(i-1)=='’'))i--;
@@ -164,7 +169,7 @@ public final class LanguageEngine {
         List<Map.Entry<String,Double>> ranked=rank(typed,previous==null?null:normalize(previous),false);if(ranked.isEmpty())return null;
         String top=ranked.get(0).getKey();double gap=ranked.size()>1?ranked.get(0).getValue()-ranked.get(1).getValue():9;
         Map<String,Double> cost=candidates(p,false);double slip=cost.get(top);
-        if(slip>(p.length()>=7?2.4:1.6)||INFORMAL.contains(p))return null;
+        if(slip>(p.length()>=7?2.4:1.6)||INFORMAL.contains(p)||keep.contains(p))return null;
         if(!personal.contains(top)&&!display(top).equals(top)&&!(top.equals("i")||top.startsWith("i'"))&&!Character.isUpperCase(typed.charAt(0)))return null;
         boolean classic=slip(p,top);
         if(p.length()==3){if(!(gap>=1.5&&z(top)>=55&&(classic||slip<=1.0)))return null;}

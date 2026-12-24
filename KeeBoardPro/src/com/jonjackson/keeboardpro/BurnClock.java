@@ -40,6 +40,12 @@ public final class BurnClock {
         return c.getTimeInMillis();
     }
 
+    /** A daily burn after the phone's clock or time zone changed: moved to the new local time, unless it is already overdue. That one still has to run. */
+    public static long dailyAfterClockChange(long due,long now,int minuteOfDay,TimeZone zone){return isDue(due,now)?due:nextDaily(now,minuteOfDay,zone);}
+
+    /** A repeating interval burn after the clock changed: never further away than one whole interval, so moving the clock back can't put it off. */
+    public static long intervalAfterClockChange(long due,long now,int intervalMinutes){return Math.min(due,now+Math.max(1,intervalMinutes)*MINUTE);}
+
     /** The first repeat of an interval timer after now, keeping the original rhythm (due, due+interval, ...). */
     public static long nextInterval(long due,int intervalMinutes,long now){
         long step=Math.max(1,intervalMinutes)*MINUTE;

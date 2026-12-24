@@ -1,5 +1,43 @@
 # KeeBoard Pro changes
 
+## 1.0.8 — 24 December 2026
+
+A full check of the app, with every confirmed fault fixed. No new permissions, still no internet access.
+
+Typing
+- Fast two-thumb typing no longer drops letters. When the second key went down before the first came up, one of the two was lost.
+- Auto-correction leaves real names and words alone: Theo, Idris, Southwark, yoghurt, grandad, crypto and about 1,650 more used to be changed (Theo became The).
+- After you tap a suggestion: no stray space at the start of the next line or inside a word you go back to fix, one tap of space no longer turns into a full stop, and a comma or full stop closes up to the word.
+- A suggestion tapped with the cursor inside a word replaces the whole word. A next word tapped after a comma gets its space. An opening quote mark is kept.
+- The arrow keys and the space bar slide step over a whole emoji instead of splitting it.
+- The symbols page and the emoji panel stay open when an app refreshes its text box.
+- Capitals follow what the app asks for: none in username and email boxes, every word in name boxes, every letter in postcode boxes. Caps Lock applies to suggestions.
+- Swipe alternatives go once you move to another word.
+
+Private data and burn
+- Private data over 4 MB can be opened again. Before, a large clipboard could lock you out of your words, shortcuts and clips.
+- Being closed or losing power while the encryption key changes no longer loses your data, and one failed save no longer stops all later ones.
+- A burn now destroys the data even when the phone's storage is full.
+- Typing counts as using the keyboard, so the inactivity burn can't run in the middle of a long message, and turning it on counts from now.
+- A clock or time zone change no longer skips an overdue daily burn, and moving the clock back no longer puts burns off. Changing the clipboard timer leaves the repeating burn's next run alone.
+- A timed burn that is cut short, by the battery running out for example, runs again instead of being marked as done.
+- Ticking only Imported pictures and GIFs burns copied pictures too, as it says.
+- Restoring a backup works when the saved data can't be opened, and an empty backup is never written in that case.
+- Every part of a copy with several parts is kept, one copied picture is saved once, and a copy made while another item expires is no longer lost.
+- A long unbroken copy no longer freezes the clipboard panel.
+- Changing the phone's clock no longer ends the wait after 5 wrong PINs. Fingerprint is offered only when the phone has one set up. Settings lock again if a file picker is left open.
+
+Screens
+- Light theme: suggestions are readable. Largest text size: nothing is cut off. Top-row key pop-ups show in full.
+- Background pictures are the right way up and no longer squashed.
+- Emoji panel: emojis are shown in full colour instead of faded, the group you are in is highlighted, tapping one after a search works, and emojis fit in the narrow layouts.
+- Landscape: the Layout panel changes the landscape height and scrolls. Turning the phone keeps the settings page you are on.
+- Screen readers such as TalkBack are told which key your finger is on.
+- Settings on Android 15 and later: the clock and battery are readable on the light page, and the keyboard no longer covers the end of a page.
+- If the microphone was refused for good, KeeBoard Pro opens the setting where you can allow it. A phone with its Files app switched off gets a message instead of a crash.
+- Settings titles are level with the Back arrow, and neither is cut off at the largest text size.
+- Adding a word says so when it can't be added. Half-copied stickers repair themselves. Help matches the app.
+
 ## 1.0.6 — 19 December 2026
 
 - Autofill offers no longer float over the keys. Your saved name, email, passwords and addresses from Google or Samsung autofill now always appear as chips in the suggestion bar, or in the toolbar row when the suggestion strip is off (tap ✕ to bring the tools back). The keyboard's height never changes.

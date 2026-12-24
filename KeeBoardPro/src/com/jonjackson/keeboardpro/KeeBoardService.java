@@ -31,6 +31,8 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private Prefs prefs;private SecureStore store;private ClipboardVault clipboard;private ClipboardManager manager;private VoiceController voice;
  private LinearLayout root,body,toolbar,suggestions,frame;private KeySurface surface;private TextView voiceStatus;private EditText localField;
  private final Handler ui=new Handler(Looper.getMainLooper());private final ExecutorService worker=Executors.newSingleThreadExecutor();private volatile LanguageEngine language;private int generation;private int mode;private boolean upper,locked,secret,incognito,closing;private long lastShift;private String panel="keyboard",lastInserted="",lastDeleted="";private boolean undoDeleted,autoSpace;private String correctionContext,correctionOriginal,rejectedContext;
+ /** The box being typed in, to tell an app refreshing its text from a move to another box. */
+ private String field="";private boolean sameField,spaceTyped;private long takenStamp=-1;
  private final java.util.List<View> inlineViews=new java.util.ArrayList<>();private boolean toolbarChips;private int inlineSerial;private java.util.List<String> glideCandidates=Collections.emptyList();
  private JSONArray emojiCatalog,mediaCatalog;private Typeface emojiTypeface;private String emojiGroup="Recent";private boolean clipboardListening,destroyed;private int inputSerial;private long failedStamp=-1;
  private final ClipboardManager.OnPrimaryClipChangedListener clipListener=()->{if(prefs.b("private_clipboard")){privateCopy();return;}if(isInputViewShown()&&!privateMode()&&prefs.b("clipboard_history")){final int serial=inputSerial;final ClipData snapshot=manager.getPrimaryClip();worker.execute(()->{if(serial==inputSerial&&!privateMode()&&!closing)clipboard.capture(snapshot);});}};
@@ -44,17 +46,22 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   surface=new KeySurface(this,this);root.setBackgroundColor(surface.backgroundColour());buildKeyboard();return frame;
  }
  @Override public void onCurrentInputMethodSubtypeChanged(InputMethodSubtype subtype){super.onCurrentInputMethodSubtypeChanged(subtype);if(subtype!=null&&prefs!=null){String tag=subtype.getLanguageTag();prefs.put("language",tag.contains("US")||subtype.getLocale().contains("US")?"en_US":"en_GB");loadLanguage();if(root!=null)buildKeyboard();}}
- @Override public void onStartInput(EditorInfo info,boolean restarting){super.onStartInput(info,restarting);inputSerial++;voice.stop(true);mode=0;panel="keyboard";localField=null;lastInserted=lastDeleted="";glideCandidates=Collections.emptyList();autoSpace=false;correctionContext=rejectedContext=null;inlineSerial++;inlineViews.clear();
+ /** What identifies a text box: another box, or the same one asking for something different, starts the keyboard afresh. */
+ private static String fieldKey(EditorInfo e){return e.packageName+"|"+e.fieldId+"|"+e.inputType+"|"+e.imeOptions+"|"+e.fieldName+"|"+e.hintText+"|"+e.label;}
+ @Override public void onStartInput(EditorInfo info,boolean restarting){super.onStartInput(info,restarting);
+  // Apps restart the box whenever they set its text themselves: stay on the symbols page or panel that is open.
+  String now=fieldKey(info);sameField=restarting&&root!=null&&!closing&&isInputViewShown()&&now.equals(field);field=now;inlineSerial++;inlineViews.clear();if(sameField)return;
+  inputSerial++;voice.stop(true);mode=0;panel="keyboard";localField=null;lastInserted=lastDeleted="";glideCandidates=Collections.emptyList();autoSpace=false;correctionContext=rejectedContext=null;spaceTyped=false;
   int type=info.inputType;int cls=type&InputType.TYPE_MASK_CLASS;int variation=type&InputType.TYPE_MASK_VARIATION;
   secret=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
   if(cls==InputType.TYPE_CLASS_PHONE)mode=4;else if(cls==InputType.TYPE_CLASS_NUMBER||cls==InputType.TYPE_CLASS_DATETIME)mode=3;
   upper=false;locked=false;loadLanguage();if(root!=null)buildKeyboard();
  }
- @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);closing=false;BurnManager.check(this);BurnManager.used(this);if(language!=null)language.setPersonal(store.words());surface.reload();buildKeyboard();registerClipboard();catchUp();if(!privateMode())clipboard.items();if(LockManager.consumeGrant()){LockManager.unlockKeyboard();clipboardPanel();}}
+ @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);closing=false;BurnManager.check(this);BurnManager.used(this);if(language!=null)language.setPersonal(store.words());if(sameField){sameField=false;if(panel.equals("keyboard")){updateCase();refreshSuggestions();}return;}surface.reload();buildKeyboard();registerClipboard();catchUp();if(!privateMode())clipboard.items();if(LockManager.consumeGrant()){LockManager.unlockKeyboard();clipboardPanel();}}
  @Override public void onFinishInputView(boolean finishing){closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();BurnManager.used(this);localField=null;super.onFinishInputView(finishing);}
  @Override public void onFinishInput(){voice.stop(true);inputSerial++;super.onFinishInput();}
  @Override public void onWindowHidden(){closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();super.onWindowHidden();}
- @Override public void onDestroy(){destroyed=true;unregisterClipboard();if(!BurnManager.selected(this)){BurnManager.state(this).edit().putBoolean("ime_selected",false).commit();if(prefs.b("burn_switch"))BurnManager.burn(this,"Keyboard switched");}else if(prefs.b("burn_switch"))BurnManager.checkSoon(this);voice.close();worker.shutdownNow();if(surface!=null)surface.dispose();current.clear();super.onDestroy();}
+ @Override public void onDestroy(){destroyed=true;unregisterClipboard();if(!BurnManager.selected(this)){if(prefs.b("burn_switch"))BurnManager.burn(this,"Keyboard switched");BurnManager.state(this).edit().putBoolean("ime_selected",false).commit();}else if(prefs.b("burn_switch"))BurnManager.checkSoon(this);voice.close();worker.shutdownNow();if(surface!=null)surface.dispose();current.clear();super.onDestroy();}
  @Override public void onUpdateSelection(int oldStart,int oldEnd,int newStart,int newEnd,int composingStart,int composingEnd){super.onUpdateSelection(oldStart,oldEnd,newStart,newEnd,composingStart,composingEnd);if(surface!=null&&localField==null&&panel.equals("keyboard")){updateCase();refreshSuggestions();}}
  @Override public boolean onEvaluateFullscreenMode(){return false;}
  @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);if(root!=null)buildKeyboard();}
@@ -68,7 +75,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private void privateCopy(){
   final ClipData clip;try{clip=manager.getPrimaryClip();}catch(Exception e){return;}
   if(ClipboardVault.empty(clip))return;
-  final long stamp=clip.getDescription().getTimestamp();if(stamp==failedStamp)return;final boolean sensitive=ClipboardVault.sensitive(clip),memoryOnly=sensitive||incognito;
+  final long stamp=clip.getDescription().getTimestamp();if(stamp==failedStamp||stamp==takenStamp)return;takenStamp=stamp;final boolean sensitive=ClipboardVault.sensitive(clip),memoryOnly=sensitive||incognito;
   worker.execute(()->{boolean ok=memoryOnly?ClipboardVault.hold(clip,sensitive):clipboard.save(clip);ui.post(()->{
    if(destroyed)return;
    if(!ok){failedStamp=stamp;toast("That copy couldn't be kept privately, so it was left on Android's clipboard");return;}
@@ -90,7 +97,8 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private int panelHeight(){return height()-dp(3)+(prefs.b("suggestions")&&prefs.b("word_suggestions")?dp(34):0);}
  /** Key rows only: the suggestion bar and toolbar keep their size. */
  private float keyScale(){return Math.max(70,Math.min(120,prefs.n("key_height")))/100f;}
- private TextView text(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextColor(surface.foregroundColour());t.setTextSize(size);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
+ private TextView text(String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextColor(surface.foregroundColour());// The rows have fixed heights: large system text is followed up to 130%, beyond that it would be cut off.
+  t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,size*Math.min(1.3f,getResources().getConfiguration().fontScale));t.setGravity(Gravity.CENTER_VERTICAL);return t;}
  private android.graphics.drawable.Drawable rounded(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
  private int tileColour(){return surface.keyColourValue();}
  private TextView button(String label,Runnable action){TextView b=text(label,15);b.setGravity(Gravity.CENTER);b.setPadding(dp(10),dp(8),dp(10),dp(8));b.setBackground(rounded(tileColour(),14));b.setContentDescription(label);b.setOnClickListener(v->action.run());return b;}
@@ -122,17 +130,25 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
    else{View v=w.getDecorView();int f=v.getSystemUiVisibility();v.setSystemUiVisibility(light?f|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:f&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}
   }catch(RuntimeException ignored){}
  }
+ private static final int CAPITALS=InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_CAP_WORDS|InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
  private void updateCase(){
-  InputConnection ic=getCurrentInputConnection();if(!locked&&prefs.b("auto_caps")&&ic!=null&&mode==0&&!secret&&localField==null){EditorInfo info=getCurrentInputEditorInfo();int flags=info==null?0:info.inputType;int var=flags&InputType.TYPE_MASK_VARIATION;if(var!=InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS&&var!=InputType.TYPE_TEXT_VARIATION_URI)upper=ic.getCursorCapsMode(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)!=0;}
+  InputConnection ic=getCurrentInputConnection();if(!locked&&prefs.b("auto_caps")&&ic!=null&&mode==0&&!secret&&localField==null){EditorInfo info=getCurrentInputEditorInfo();int flags=info==null?0:info.inputType;int var=flags&InputType.TYPE_MASK_VARIATION;
+   // Capitals only where the app asks for them, and the kind it asks for: sentences, every word (names) or every letter (postcodes).
+   if((flags&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT&&(flags&CAPITALS)!=0&&var!=InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS&&var!=InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS&&var!=InputType.TYPE_TEXT_VARIATION_URI)upper=ic.getCursorCapsMode(flags&CAPITALS)!=0;}
   surface.state(mode,upper||locked,locked,actionLabel(),secret);
  }
  private String actionLabel(){EditorInfo e=getCurrentInputEditorInfo();if(localField!=null)return "✓";if(e==null)return "↵";switch(e.imeOptions&EditorInfo.IME_MASK_ACTION){case EditorInfo.IME_ACTION_SEARCH:return "⌕";case EditorInfo.IME_ACTION_SEND:return "➤";case EditorInfo.IME_ACTION_GO:return "→";case EditorInfo.IME_ACTION_DONE:return "✓";case EditorInfo.IME_ACTION_NEXT:return "⇥";default:return "↵";}}
  private CharSequence before(int count){InputConnection ic=getCurrentInputConnection();CharSequence b=ic==null?null:ic.getTextBeforeCursor(count,0);return b==null?"":b;}
  private void commit(String value){
   if(localField!=null&&localField.hasFocus()){Editable e=localField.getText();int start=Math.max(0,localField.getSelectionStart()),end=Math.max(start,localField.getSelectionEnd());e.replace(start,end,value);localField.setSelection(start+value.length());return;}
-  InputConnection ic=getCurrentInputConnection();if(ic==null)return;ic.commitText(value,1);lastInserted=value;lastDeleted="";undoDeleted=false;glideCandidates=Collections.emptyList();ui.post(this::refreshSuggestions);
+  InputConnection ic=getCurrentInputConnection();if(ic==null)return;ic.commitText(value,1);noteUse();lastInserted=value;lastDeleted="";undoDeleted=autoSpace=spaceTyped=false;glideCandidates=Collections.emptyList();ui.post(this::refreshSuggestions);
  }
+ /** Typing counts as use for the inactivity burn, noted at most every 20 seconds. A burn already overdue still runs first. */
+ private void noteUse(){if(!prefs.b("burn_inactivity"))return;long now=System.currentTimeMillis(),last=BurnManager.state(this).getLong("last_used",0);if(now>=last&&now-last<20_000)return;if(BurnClock.isDue(BurnClock.inactivityDue(last,prefs.n("inactivity_minutes")),now))BurnManager.check(this);BurnManager.used(this);}
+ /** True while the cursor is still right after what a suggestion, swipe or auto-space put in. */
+ private boolean justInserted(){return autoSpace&&!lastInserted.isEmpty()&&before(lastInserted.length()).toString().equals(lastInserted);}
  @Override public void key(String value){
+  noteUse();if(!value.equals("SPACE"))spaceTyped=false;
   if(!value.equals("BACK")&&!value.equals("SHIFT")&&!value.equals("CAPS"))correctionContext=null;
   InputConnection ic=getCurrentInputConnection();switch(value){
    case "SHIFT":long now=SystemClock.uptimeMillis();if(now-lastShift<350){locked=!locked;upper=locked;}else{locked=false;upper=!upper;}lastShift=now;surface.state(mode,upper,locked,actionLabel(),secret);return;
@@ -143,21 +159,24 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
    case "EMOJI":if(localField!=null)localField.clearFocus();emojiPanel("Recent");return;
    case "BACK":delete();return;
    case "SPACE":space();return;
-   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");}updateCase();return;
+   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){autoSpace=false;ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");autoSpace=false;}updateCase();return;
   }
-  if(value.length()==1&&Character.isLetter(value.charAt(0))){if(autoSpace&&localField==null&&!before(1).toString().equals(" "))commit(" ");autoSpace=false;if(upper||locked)value=value.toUpperCase(Locale.ROOT);commit(value);if(!locked)upper=false;surface.state(mode,upper||locked,locked,actionLabel(),secret);}
+  if(value.length()==1&&Character.isLetter(value.charAt(0))){if(localField==null&&justInserted()&&!lastInserted.endsWith(" "))commit(" ");autoSpace=false;if(upper||locked)value=value.toUpperCase(Locale.ROOT);commit(value);if(!locked)upper=false;EditorInfo info=getCurrentInputEditorInfo();if(info!=null&&(info.inputType&InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)!=0)updateCase();else surface.state(mode,upper||locked,locked,actionLabel(),secret);}
   else{
-   if(autoSpace&&".,!?;:".contains(value)&&localField==null&&ic!=null&&before(1).toString().equals(" "))ic.deleteSurroundingText(1,0);
-   commit(value);autoSpace=false;if(prefs.b("apostrophe_switch")&&value.equals("'")&&mode!=0){mode=0;surface.state(mode,upper||locked,locked,actionLabel(),secret);}if(prefs.b("auto_space_punctuation")&&plainText()&&".,!?;:".contains(value))commit(" ");updateCase();
+   if(".,!?;:".contains(value)&&localField==null&&ic!=null&&justInserted()&&lastInserted.endsWith(" "))ic.deleteSurroundingText(1,0);
+   commit(value);autoSpace=false;if(prefs.b("apostrophe_switch")&&value.equals("'")&&mode!=0){mode=0;surface.state(mode,upper||locked,locked,actionLabel(),secret);}if(prefs.b("auto_space_punctuation")&&plainText()&&".,!?;:".contains(value)&&localField==null){commit(" ");autoSpace=true;}updateCase();
   }
   ui.post(this::refreshSuggestions);
  }
  private void space(){
-  if(localField!=null){commit(" ");return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String before=before(100).toString(),word=LanguageEngine.trailingWord(before);
+  if(localField!=null){commit(" ");return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;
+  // A suggestion or auto-space already put this space in.
+  if(justInserted()&&lastInserted.endsWith(" ")){autoSpace=false;spaceTyped=true;updateCase();return;}
+  boolean second=spaceTyped;String before=before(100).toString(),word=LanguageEngine.trailingWord(before);
   String corrected=null;
   if(prefs.b("autocorrect")&&plainText()&&!privateMode()&&language!=null&&!before.equals(rejectedContext)&&acceptableCase(before,word)){corrected=language.obviousCorrection(word,LanguageEngine.previousWord(before));if(corrected==null)corrected=pronounI(word);if(corrected!=null)replaceWord(corrected,false);}
   rejectedContext=null;
-  if(prefs.b("double_space")&&plainText()&&before.endsWith(" ")&&before.length()>1&&Character.isLetterOrDigit(before.charAt(before.length()-2))){ic.deleteSurroundingText(1,0);commit(". ");}else commit(" ");autoSpace=false;updateCase();
+  if(second&&prefs.b("double_space")&&plainText()&&before.endsWith(" ")&&before.length()>1&&Character.isLetterOrDigit(before.charAt(before.length()-2))){ic.deleteSurroundingText(1,0);commit(". ");}else{commit(" ");spaceTyped=true;}autoSpace=false;updateCase();
   if(corrected!=null){correctionOriginal=word;correctionContext=before(100).toString();}
  }
  /** A lone lower-case i (and i'm, i'll, i've, i'd) is always the pronoun I. */
@@ -182,10 +201,13 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   lastInserted="";undoDeleted=true;autoSpace=false;updateCase();refreshSuggestions();
  }
  private static int graphemeStart(String text,int end){android.icu.text.BreakIterator b=android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT);b.setText(text);int n=b.preceding(end);return n<0?0:n;}
+ /** Moves by whole characters, so the cursor never lands inside an emoji and splits it. */
+ private static int step(String t,int pos,int delta){android.icu.text.BreakIterator b=android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT);pos=Math.max(0,Math.min(t.length(),pos));
+  for(int i=Math.abs(delta);i>0&&(delta<0?pos>0:pos<t.length());i--){int from=Math.max(0,pos-64);b.setText(t.substring(from,Math.min(t.length(),pos+64)));int n=delta<0?b.preceding(pos-from):b.following(pos-from);if(n==android.icu.text.BreakIterator.DONE)break;pos=from+n;}return pos;}
  @Override public void cursor(int delta){
-  correctionContext=null;
-  if(localField!=null){int pos=Math.max(0,Math.min(localField.length(),localField.getSelectionEnd()+delta));localField.setSelection(pos);return;}
-  InputConnection ic=getCurrentInputConnection();if(ic==null)return;ExtractedText e=ic.getExtractedText(new ExtractedTextRequest(),0);if(e!=null&&e.text!=null){int pos=Math.max(0,Math.min(e.text.length(),e.selectionEnd+delta));ic.setSelection(e.startOffset+pos,e.startOffset+pos);}else for(int i=0;i<Math.min(Math.abs(delta),10);i++)sendDownUpKeyEvents(delta<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);refreshSuggestions();
+  correctionContext=null;spaceTyped=false;
+  if(localField!=null){localField.setSelection(step(localField.getText().toString(),localField.getSelectionEnd(),delta));return;}
+  InputConnection ic=getCurrentInputConnection();if(ic==null)return;ExtractedText e=ic.getExtractedText(new ExtractedTextRequest(),0);if(e!=null&&e.text!=null){int pos=step(e.text.toString(),e.selectionEnd,delta);ic.setSelection(e.startOffset+pos,e.startOffset+pos);}else for(int i=0;i<Math.min(Math.abs(delta),10);i++)sendDownUpKeyEvents(delta<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);refreshSuggestions();
  }
  @Override public void deleteGesture(){
   if(localField!=null){delete();return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String b=before(256).toString();int end=b.length();while(end>0&&Character.isWhitespace(b.charAt(end-1)))end--;int start=end;while(start>0&&!Character.isWhitespace(b.charAt(start-1)))start--;lastDeleted=b.substring(start);lastInserted="";undoDeleted=true;ic.deleteSurroundingText(b.length()-start,0);refreshSuggestions();
@@ -193,10 +215,13 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  @Override public void longSpace(){tools();}
  @Override public void glide(java.util.List<float[]> points){
   if(language==null||privateMode()||localField!=null)return;final int serial=inputSerial;LanguageEngine engine=language;
-  worker.execute(()->{java.util.List<String> result=engine.glide(points,3);ui.post(()->{if(serial!=inputSerial||closing||result.isEmpty())return;String b=before(1).toString();if(b.length()>0&&!Character.isWhitespace(b.charAt(0)))commit(" ");String value=result.get(0);if(upper||locked)value=Character.toUpperCase(value.charAt(0))+value.substring(1);commit(value);glideCandidates=result;autoSpace=true;if(!locked)upper=false;refreshSuggestions();surface.state(mode,upper,locked,actionLabel(),secret);});});
+  worker.execute(()->{java.util.List<String> result=engine.glide(points,3);ui.post(()->{if(serial!=inputSerial||closing||result.isEmpty())return;String b=before(1).toString();if(b.length()>0&&!Character.isWhitespace(b.charAt(0)))commit(" ");String value=result.get(0);if(locked)value=value.toUpperCase(Locale.ROOT);else if(upper)value=Character.toUpperCase(value.charAt(0))+value.substring(1);commit(value);glideCandidates=result;autoSpace=true;if(!locked)upper=false;refreshSuggestions();surface.state(mode,upper,locked,actionLabel(),secret);});});
  }
  private void replaceWord(String word,boolean space){
-  InputConnection ic=getCurrentInputConnection();if(ic==null)return;String old=LanguageEngine.trailingWord(before(100).toString());if(!old.isEmpty()&&Character.isUpperCase(old.charAt(0))&&!word.isEmpty())word=Character.toUpperCase(word.charAt(0))+word.substring(1);ic.beginBatchEdit();ic.deleteSurroundingText(old.length(),0);commit(word+(space?" ":""));ic.endBatchEdit();autoSpace=space;refreshSuggestions();
+  InputConnection ic=getCurrentInputConnection();if(ic==null)return;String old=LanguageEngine.trailingWord(before(100).toString());if(!old.isEmpty()&&Character.isUpperCase(old.charAt(0))&&!word.isEmpty())word=Character.toUpperCase(word.charAt(0))+word.substring(1);
+  // A suggestion tapped with the cursor inside a word replaces all of it, and uses the space already there.
+  final boolean picked=space;int rest=0;if(space){CharSequence after=ic.getTextAfterCursor(41,0);int n=after==null?0:after.length();if(!old.isEmpty())while(rest<n&&(Character.isLetter(after.charAt(rest))||(rest+1<n&&(after.charAt(rest)=='\''||after.charAt(rest)=='’')&&Character.isLetter(after.charAt(rest+1)))))rest++;if(rest<n&&after.charAt(rest)==' ')space=false;}
+  ic.beginBatchEdit();ic.deleteSurroundingText(old.length(),rest);commit(word+(space?" ":""));ic.endBatchEdit();autoSpace=picked;refreshSuggestions();
  }
  /** Android 11+: ask autofill (Google, Samsung Pass) to send its offers here as chips instead of a floating bubble. Android draws each chip; KeeBoard never sees the details. */
  @Override public InlineSuggestionsRequest onCreateInlineSuggestionsRequest(Bundle uiExtras){
@@ -220,15 +245,22 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   suggestions.removeAllViews();
   if(chips){suggestions.addView(chipRow(),new LinearLayout.LayoutParams(-1,-1));return;}
 if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
-  String context=before(100).toString(),word=LanguageEngine.trailingWord(context);java.util.List<String> options=!glideCandidates.isEmpty()?glideCandidates:word.isEmpty()?(prefs.b("next_words")?language.nextWords(context):Collections.emptyList()):language.suggest(word,3,LanguageEngine.previousWord(context));
-  // Next words follow Shift and auto-capitals, so a new sentence is offered "The" rather than "the".
-  if(word.isEmpty()&&glideCandidates.isEmpty()&&(upper||locked)){java.util.List<String> up=new java.util.ArrayList<>();for(String o:options)up.add(locked?o.toUpperCase(Locale.ROOT):Character.toUpperCase(o.charAt(0))+o.substring(1));options=up;}
+  String context=before(100).toString(),word=LanguageEngine.trailingWord(context);
+  // Swipe alternatives belong to the word just swiped: drop them once the cursor is somewhere else.
+  if(!glideCandidates.isEmpty()&&glideCandidates.stream().noneMatch(word::equalsIgnoreCase))glideCandidates=Collections.emptyList();
+  java.util.List<String> options=!glideCandidates.isEmpty()?glideCandidates:word.isEmpty()?(prefs.b("next_words")?language.nextWords(context):Collections.emptyList()):language.suggest(word,3,LanguageEngine.previousWord(context));
+  // Next words follow Shift and auto-capitals, so a new sentence is offered "The" rather than "the". Caps Lock applies to every suggestion.
+  if(locked||(upper&&word.isEmpty())){java.util.List<String> up=new java.util.ArrayList<>();for(String o:options)up.add(locked?o.toUpperCase(Locale.ROOT):Character.toUpperCase(o.charAt(0))+o.substring(1));options=up;}
   // Best choice in the middle and in bold, the next two either side, as on most phone keyboards.
   if(options.size()==3){options=java.util.Arrays.asList(options.get(1),options.get(0),options.get(2));}
   int bestSlot=options.size()==3?1:0;
-  for(int slot=0;slot<options.size();slot++){final String s=options.get(slot);TextView t=text(s,15);t.setGravity(Gravity.CENTER);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);if(slot==bestSlot)t.setTypeface(Typeface.DEFAULT_BOLD);if(prefs.b("spellcheck")&&!word.isEmpty()&&!language.contains(word))t.setTextColor(surface.accentColour());t.setOnClickListener(v->{if(word.isEmpty())commit(s+" ");else replaceWord(s,true);});t.setOnLongClickListener(v->{if(!privateMode()){store.addWord(s);language.setPersonal(store.words());toast("Added to your personal dictionary");}return true;});suggestions.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
-  if(!word.isEmpty()&&!language.contains(word)){TextView add=text("+",20);add.setGravity(Gravity.CENTER);add.setContentDescription("Add typed word to personal dictionary");add.setOnClickListener(v->{store.addWord(word);language.setPersonal(store.words());refreshSuggestions();toast("Word added");});suggestions.addView(add,new LinearLayout.LayoutParams(dp(36),-1));}
+  for(int slot=0;slot<options.size();slot++){final String s=options.get(slot);TextView t=text(s,15);t.setGravity(Gravity.CENTER);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);if(slot==bestSlot)t.setTypeface(Typeface.DEFAULT_BOLD);if(prefs.b("spellcheck")&&!word.isEmpty()&&!language.contains(word))t.setTextColor(surface.accentColour());t.setOnClickListener(v->{if(word.isEmpty()){commit((needsSpace()?" ":"")+s+" ");autoSpace=true;}else replaceWord(s,true);});t.setOnLongClickListener(v->{if(!privateMode())addWord(s,"Added to your personal dictionary");return true;});suggestions.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
+  if(!word.isEmpty()&&!language.contains(word)){TextView add=text("+",20);add.setGravity(Gravity.CENTER);add.setContentDescription("Add typed word to personal dictionary");add.setOnClickListener(v->{addWord(word,"Word added");refreshSuggestions();});suggestions.addView(add,new LinearLayout.LayoutParams(dp(36),-1));}
  }
+ /** Adds a personal word and says what really happened. */
+ private void addWord(String w,String done){boolean ok=store.addWord(w);language.setPersonal(store.words());toast(ok?done:store.error().isEmpty()?"That word can't be added. Use letters and apostrophes, up to 40 characters":store.error());}
+ /** A next word tapped straight after a word, number or punctuation mark needs its own space first. */
+ private boolean needsSpace(){String b=before(1).toString();return !b.isEmpty()&&(Character.isLetterOrDigit(b.charAt(0))||",;:.!?)]}%…".indexOf(b.charAt(0))>=0);}
  /** Android-drawn autofill chips in a sideways-scrolling row. KeeBoard only holds the views, never the saved details. */
  private View chipRow(){HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(4),0,dp(4),0);
   for(View v:inlineViews){if(v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(28));lp.setMargins(dp(3),0,dp(3),0);row.addView(v,lp);}
@@ -264,10 +296,10 @@ if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
  private void ensureEmoji(){if(emojiCatalog!=null)return;try{emojiCatalog=new JSONArray(readAsset("emoji.json"));emojiTypeface=Typeface.createFromAsset(getAssets(),"NotoColorEmoji.ttf");}catch(Exception e){emojiCatalog=new JSONArray();}}
  private String readAsset(String name)throws IOException{try(InputStream in=getAssets().open(name)){return new String(SecureStore.read(in,4*1024*1024),StandardCharsets.UTF_8);}}
  private void emojiPanel(String group){
-  ensureEmoji();emojiGroup=group;LinearLayout parent=beginPanel("Emojis");final EditText[] query={null};final GridView grid=new GridView(this);grid.setNumColumns(Math.max(5,getResources().getDisplayMetrics().widthPixels/dp(prefs.n("emoji_size")+20)));grid.setVerticalSpacing(dp(5));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+  ensureEmoji();emojiGroup=group;LinearLayout parent=beginPanel("Emojis");final EditText[] query={null};final GridView grid=new GridView(this);int across=root.getLayoutParams()!=null&&root.getLayoutParams().width>0?root.getLayoutParams().width:getResources().getDisplayMetrics().widthPixels;grid.setNumColumns(Math.max(3,across/dp(prefs.n("emoji_size")+20)));grid.setVerticalSpacing(dp(5));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
   final Runnable render=()->renderEmoji(grid,query[0]==null?"":query[0].getText().toString());query[0]=searchBox(parent,"Search built-in emojis",render);
   HorizontalScrollView categories=new HorizontalScrollView(this);LinearLayout cats=new LinearLayout(this);String[] groups={"Recent","Favourites","Smileys & Emotion","People & Body","Animals & Nature","Food & Drink","Travel & Places","Activities","Objects","Symbols","Flags","All"};String[] labels={"◷","★","☺","☝","♧","☕","✈","⚽","⌘","♯","⚑","All"};
-  for(int i=0;i<groups.length;i++){final String g=groups[i];TextView b=button(labels[i],()->{emojiGroup=g;render.run();});b.setContentDescription(g);if(g.equals(group))b.setTextColor(surface.accentColour());cats.addView(b,new LinearLayout.LayoutParams(dp(45),dp(40)));}categories.addView(cats);parent.addView(categories);parent.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+  for(int i=0;i<groups.length;i++){final String g=groups[i];TextView b=button(labels[i],()->{emojiGroup=g;for(int k=0;k<cats.getChildCount();k++)((TextView)cats.getChildAt(k)).setTextColor(groups[k].equals(g)?surface.accentColour():surface.foregroundColour());if(query[0].length()>0)query[0].setText("");else render.run();});b.setContentDescription(g);if(g.equals(group))b.setTextColor(surface.accentColour());cats.addView(b,new LinearLayout.LayoutParams(dp(45),dp(40)));}categories.addView(cats);parent.addView(categories);parent.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout tabs=new LinearLayout(this);addButton(tabs,"☺",()->emojiPanel("All"));addButton(tabs,"GIF",()->mediaPanel("gif"));addButton(tabs,"Stickers",()->mediaPanel("sticker"));addButton(tabs,":-)",this::emoticons);parent.addView(tabs);render.run();
  }
  private void renderEmoji(GridView grid,String query){
@@ -275,7 +307,7 @@ if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
   for(int i=0;i<emojiCatalog.length();i++){JSONObject o=emojiCatalog.optJSONObject(i);if(o==null)continue;boolean match=q.isEmpty()?(emojiGroup.equals("All")||((emojiGroup.equals("Recent")||emojiGroup.equals("Favourites"))?selected.contains(o.optString("e")):emojiGroup.equals(o.optString("c")))):(o.optString("n")+" "+o.optString("s")+" "+o.optString("k")).toLowerCase(Locale.ROOT).contains(q);if(match)list.add(o);}
   if(q.isEmpty()&&emojiGroup.equals("Recent")&&list.isEmpty())for(int i=0;i<Math.min(80,emojiCatalog.length());i++)list.add(emojiCatalog.optJSONObject(i));
   if(q.isEmpty()&&(emojiGroup.equals("Recent")||emojiGroup.equals("Favourites"))&&!selected.isEmpty()){java.util.List<String> order=new ArrayList<>();for(int i=0;i<rec.length();i++)order.add(rec.optString(i));list.sort(Comparator.comparingInt(o->order.indexOf(o.optString("e"))));}
-  grid.setAdapter(new BaseAdapter(){public int getCount(){return list.size();}public Object getItem(int i){return list.get(i);}public long getItemId(int i){return i;}public View getView(int i,View convert,ViewGroup parent){JSONObject o=list.get(i);TextView t=new TextView(KeeBoardService.this);t.setText(o.optString("e"));t.setTextSize(prefs.n("emoji_size"));t.setTypeface(emojiTypeface);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(prefs.n("emoji_size")+18));t.setContentDescription(o.optString("n")+", hold to favourite");return t;}});
+  grid.setAdapter(new BaseAdapter(){public int getCount(){return list.size();}public Object getItem(int i){return list.get(i);}public long getItemId(int i){return i;}public View getView(int i,View convert,ViewGroup parent){JSONObject o=list.get(i);TextView t=new TextView(KeeBoardService.this);t.setText(o.optString("e"));t.setTextColor(surface.foregroundColour());t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,prefs.n("emoji_size"));t.setTypeface(emojiTypeface);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(prefs.n("emoji_size")+18));t.setContentDescription(o.optString("n")+", hold to favourite");return t;}});
   grid.setOnItemClickListener((p,v,pos,id)->{String e=list.get(pos).optString("e");if(localField!=null){localField.clearFocus();localField=null;}commit(e);if(!privateMode())store.remember("emoji_recent",e,100);});grid.setOnItemLongClickListener((p,v,pos,id)->{if(privateMode()){toast("Favourites are hidden in private mode");return true;}store.toggleFavourite(list.get(pos).optString("e"));toast("Favourite updated");return true;});
  }
  private void mediaPanel(String kind){
@@ -338,11 +370,13 @@ if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
  }
  private void contextAction(int id){InputConnection ic=getCurrentInputConnection();if(ic!=null&&!ic.performContextMenuAction(id))toast("This app does not support that editing action");}
  private void undo(){InputConnection ic=getCurrentInputConnection();if(ic==null)return;if(undoDeleted&&!lastDeleted.isEmpty()){ic.commitText(lastDeleted,1);lastInserted=lastDeleted;lastDeleted="";undoDeleted=false;}else if(!lastInserted.isEmpty()&&before(lastInserted.length()).toString().equals(lastInserted)){lastDeleted=lastInserted;ic.deleteSurroundingText(lastInserted.length(),0);lastInserted="";undoDeleted=true;}else contextAction(android.R.id.undo);}
- private void datePanel(){LinearLayout p=beginPanel("Date and time");for(String format:new String[]{"dd/MM/yyyy","d MMMM yyyy","HH:mm","dd/MM/yyyy HH:mm","EEEE d MMMM yyyy"}){String value=new SimpleDateFormat(format,Locale.UK).format(new Date());p.addView(button(value,()->commit(value)));}}
+ /** A panel whose contents scroll, for short keyboards and landscape. */
+ private LinearLayout scrollingPanel(String title){LinearLayout p=beginPanel(title);ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);p.addView(sc,new LinearLayout.LayoutParams(-1,-1));return list;}
+ private void datePanel(){LinearLayout p=scrollingPanel("Date and time");for(String format:new String[]{"dd/MM/yyyy","d MMMM yyyy","HH:mm","dd/MM/yyyy HH:mm","EEEE d MMMM yyyy"}){String value=new SimpleDateFormat(format,Locale.UK).format(new Date());p.addView(button(value,()->commit(value)));}}
  private void shortcutPanel(){LinearLayout p=beginPanel("Text shortcuts");if(privateMode()){p.addView(text("Personal shortcuts are hidden in private fields.",15));return;}ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(1);JSONArray a=store.array("shortcuts");for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null)list.addView(button(o.optString("key")+" → "+o.optString("text"),()->commit(o.optString("text"))));}if(a.length()==0)list.addView(text("Add reusable text in Settings → Dictionary → Text shortcuts.",15));list.addView(button("Manage shortcuts",()->settings("dictionary")));sc.addView(list);p.addView(sc,new LinearLayout.LayoutParams(-1,-1));}
  private void symbolsPanel(){LinearLayout p=beginPanel("Favourite symbols");GridView grid=new GridView(this);grid.setNumColumns(7);String[] symbols=prefs.s("symbols").split("\\s+");grid.setAdapter(new BaseAdapter(){public int getCount(){return symbols.length;}public Object getItem(int i){return symbols[i];}public long getItemId(int i){return i;}public View getView(int i,View v,ViewGroup parent){TextView t=text(symbols[i],24);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(45));return t;}});grid.setOnItemClickListener((a,v,i,id)->commit(symbols[i]));p.addView(grid,new LinearLayout.LayoutParams(-1,-1));}
- private void grammarPanel(){LinearLayout p=beginPanel("Local grammar checks");if(privateMode()){p.addView(text("Grammar tools are disabled in private fields.",15));return;}if(!prefs.b("grammar")){p.addView(button("Enable basic grammar checks",()->{prefs.put("grammar",true);grammarPanel();}));return;}String content=before(2000).toString();java.util.List<String> notes=language==null?Collections.emptyList():language.grammar(content);TextView intro=text("Basic offline rules for text before the cursor. Suggestions are advisory; text is never sent anywhere.",15);intro.setPadding(dp(12),dp(8),dp(12),dp(8));p.addView(intro);for(String note:notes)p.addView(text("• "+note,16));if(notes.isEmpty())p.addView(text("No issues found by the available basic rules.",16));}
- private void layouts(){LinearLayout p=beginPanel("Layout and size");String[] modes={"standard","left","right","floating","split"},names={"Standard","One-handed left","One-handed right","Floating","Split"};LinearLayout row=null;for(int i=0;i<modes.length;i++){String value=modes[i];if(i%2==0){row=new LinearLayout(this);p.addView(row);}addButton(row,(value.equals(prefs.s("layout"))?"✓ ":"")+names[i],()->{prefs.put("layout",value);buildKeyboard();});}TextView label=text("Keyboard height",15);p.addView(label);SeekBar bar=new SeekBar(this);bar.setMax(240);bar.setProgress(prefs.n("height")-180);bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user)prefs.put("height",n+180);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){buildKeyboard();}});p.addView(bar);p.addView(button("More layout settings",()->settings("preferences")));}
+ private void grammarPanel(){LinearLayout p=scrollingPanel("Local grammar checks");if(privateMode()){p.addView(text("Grammar tools are disabled in private fields.",15));return;}if(!prefs.b("grammar")){p.addView(button("Enable basic grammar checks",()->{prefs.put("grammar",true);grammarPanel();}));return;}String content=before(2000).toString();java.util.List<String> notes=language==null?Collections.emptyList():language.grammar(content);TextView intro=text("Basic offline rules for text before the cursor. Suggestions are advisory; text is never sent anywhere.",15);intro.setPadding(dp(12),dp(8),dp(12),dp(8));p.addView(intro);for(String note:notes)p.addView(text("• "+note,16));if(notes.isEmpty())p.addView(text("No issues found by the available basic rules.",16));}
+ private void layouts(){LinearLayout p=scrollingPanel("Layout and size");String[] modes={"standard","left","right","floating","split"},names={"Standard","One-handed left","One-handed right","Floating","Split"};LinearLayout row=null;for(int i=0;i<modes.length;i++){String value=modes[i];if(i%2==0){row=new LinearLayout(this);p.addView(row);}addButton(row,(value.equals(prefs.s("layout"))?"✓ ":"")+names[i],()->{prefs.put("layout",value);buildKeyboard();});}TextView label=text("Keyboard height",15);p.addView(label);boolean land=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;String key=land?"landscape_height":"height";int low=land?130:180;SeekBar bar=new SeekBar(this);bar.setContentDescription("Keyboard height");bar.setMax(land?200:240);bar.setProgress(prefs.n(key)-low);bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){if(user)prefs.put(key,n+low);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){buildKeyboard();}});p.addView(bar);p.addView(button("More layout settings",()->settings("preferences")));}
  private void startVoice(){
   if(privateMode()){toast("Voice typing is disabled in private fields");return;}if(!prefs.b("voice"))return;
   if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){startActivity(new Intent(this,SettingsActivity.class).putExtra("microphone",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));return;}

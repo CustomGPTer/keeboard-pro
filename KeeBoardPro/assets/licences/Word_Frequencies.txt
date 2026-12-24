@@ -2,7 +2,8 @@ Word frequencies (assets/en_freq.txt)
 
 How common each English word is, used to rank suggestions. Derived from the wordfreq 3.1.1 data files by Robyn Speer
 (https://github.com/rspeer/wordfreq), cut down to the words in KeeBoard's dictionaries and rounded to tenths of a
-Zipf unit. This derived table is shared under the Creative Commons Attribution-ShareAlike 4.0 licence
+Zipf unit. assets/en_keep.txt lists real names and words from the same data that auto-correction leaves alone.
+These derived tables are shared under the Creative Commons Attribution-ShareAlike 4.0 licence
 (https://creativecommons.org/licenses/by-sa/4.0/), the same as the data it comes from.
 
 The wordfreq notice follows in full.

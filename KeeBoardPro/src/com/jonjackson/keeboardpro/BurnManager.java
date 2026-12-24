@@ -48,7 +48,7 @@ public final class BurnManager {
         if(scope.contains("burn_words"))keys.add("words");
         if(scope.contains("burn_shortcuts"))keys.add("shortcuts");
         if(scope.contains("burn_emoji")){keys.add("emoji_recent");keys.add("emoji_favourites");}
-        if(scope.contains("burn_media"))deleteFiles(c,"user_");
+        if(scope.contains("burn_media")){deleteFiles(c,"user_");if(!scope.contains("burn_clipboard"))new ClipboardVault(c).removePictures();deleteFiles(c,"clip_");}
         boolean all=scope.contains("burn_clipboard")&&scope.contains("burn_words")&&scope.contains("burn_shortcuts")&&scope.contains("burn_emoji");
         if(!keys.isEmpty()||all)store.shred(keys,all);
         if(scope.contains("burn_settings")){
@@ -73,25 +73,29 @@ public final class BurnManager {
     /** repeatChanged: the repeating timer itself was changed, so its next run is worked out again from now. */
     public static void settingsChanged(Context c,boolean repeatChanged){
         Prefs prefs=new Prefs(c);SharedPreferences st=state(c);SharedPreferences.Editor e=st.edit();long now=System.currentTimeMillis();
-        if(prefs.b("burn_inactivity")&&st.getLong("last_used",0)==0)e.putLong("last_used",now);
+        // Counted from now: a shorter time chosen here must not burn at once because the keyboard was last open a while ago.
+        if(prefs.b("burn_inactivity"))e.putLong("last_used",now);
         if(!prefs.b("burn_repeat"))e.remove("repeat_due");else if(repeatChanged||st.getLong("repeat_due",0)==0)e.putLong("repeat_due",firstRepeat(prefs,now));
         e.commit();schedule(c);
     }
 
     private static long firstRepeat(Prefs prefs,long now){return "daily".equals(prefs.s("repeat_mode"))?BurnClock.nextDaily(now,prefs.n("repeat_time"),TimeZone.getDefault()):now+prefs.n("repeat_minutes")*BurnClock.MINUTE;}
 
-    /** The phone's clock or time zone changed: a daily burn moves to the new local time. Interval timers keep their rhythm. */
-    public static void clockChanged(Context c){Prefs prefs=new Prefs(c);if(prefs.b("burn_repeat")&&"daily".equals(prefs.s("repeat_mode")))state(c).edit().putLong("repeat_due",BurnClock.nextDaily(System.currentTimeMillis(),prefs.n("repeat_time"),TimeZone.getDefault())).commit();}
+    /** The phone's clock or time zone changed: a daily burn moves to the new local time. Interval timers keep their rhythm. A clock moved back puts nothing off. */
+    public static void clockChanged(Context c){Prefs prefs=new Prefs(c);long now=System.currentTimeMillis();if(state(c).getLong("last_used",0)>now)state(c).edit().putLong("last_used",now).commit();
+        if(prefs.b("burn_repeat")&&"interval".equals(prefs.s("repeat_mode"))&&repeatDue(c)>0)state(c).edit().putLong("repeat_due",BurnClock.intervalAfterClockChange(repeatDue(c),now,prefs.n("repeat_minutes"))).commit();
+        if(prefs.b("burn_repeat")&&"daily".equals(prefs.s("repeat_mode")))state(c).edit().putLong("repeat_due",BurnClock.dailyAfterClockChange(repeatDue(c),System.currentTimeMillis(),prefs.n("repeat_time"),TimeZone.getDefault())).commit();}
 
     public static long repeatDue(Context c){return state(c).getLong("repeat_due",0);}
 
-    /** Runs every timer that is due. Called by the alarm, at start-up and before the keyboard shows anything. */
+    /** Runs every timer that is due. Called by the alarm, at start-up and before the keyboard shows anything.
+     *  A timer is only marked as done once its burn has finished, so one cut short (app closed, battery out) runs again. */
     public static synchronized void check(Context context){
         Context c=context.getApplicationContext();Prefs prefs=new Prefs(c);SharedPreferences st=state(c);long now=System.currentTimeMillis();
-        if(prefs.b("burn_switch")&&st.getBoolean("ime_selected",false)&&!selected(c)){st.edit().putBoolean("ime_selected",false).commit();burn(c,"Keyboard switched");}
-        if(prefs.b("burn_inactivity")){long due=BurnClock.inactivityDue(st.getLong("last_used",0),prefs.n("inactivity_minutes"));if(BurnClock.isDue(due,now)){st.edit().putLong("last_used",now).commit();burn(c,"Inactivity");}}
+        if(prefs.b("burn_switch")&&st.getBoolean("ime_selected",false)&&!selected(c)){burn(c,"Keyboard switched");st.edit().putBoolean("ime_selected",false).commit();}
+        if(prefs.b("burn_inactivity")){long due=BurnClock.inactivityDue(st.getLong("last_used",0),prefs.n("inactivity_minutes"));if(BurnClock.isDue(due,now)){burn(c,"Inactivity");st.edit().putLong("last_used",now).commit();}}
         if(prefs.b("burn_repeat")){long due=st.getLong("repeat_due",0);if(due==0){st.edit().putLong("repeat_due",firstRepeat(prefs,now)).commit();}
-            else if(BurnClock.isDue(due,now)){long next="daily".equals(prefs.s("repeat_mode"))?BurnClock.nextDaily(now,prefs.n("repeat_time"),TimeZone.getDefault()):BurnClock.nextInterval(due,prefs.n("repeat_minutes"),now);st.edit().putLong("repeat_due",next).commit();burn(c,"Schedule");}}
+            else if(BurnClock.isDue(due,now)){long next="daily".equals(prefs.s("repeat_mode"))?BurnClock.nextDaily(now,prefs.n("repeat_time"),TimeZone.getDefault()):BurnClock.nextInterval(due,prefs.n("repeat_minutes"),now);burn(c,"Schedule");st.edit().putLong("repeat_due",next).commit();}}
         ClipboardVault.memoryItems();new ClipboardVault(c).items();
         schedule(c);
     }

@@ -49,6 +49,9 @@ public final class NavigationChecks extends Instrumentation {
    check(service!=null&&service.getCurrentInputConnection()!=null,"Actual KeeBoard input connection available");SystemClock.sleep(2000);
    check(field("suggestions").getVisibility()==View.VISIBLE&&((ViewGroup)field("suggestions")).getChildCount()==0,"Empty suggestion bar stays in place");int idle=((View)field("root")).getHeight();
    View root=field("root"),surface=field("surface"),toolbar=field("toolbar");
+   // The first layout reserves room for the navigation bar, then gives it back once the window's place is known: allow a slow phone time for that.
+   long calm=SystemClock.uptimeMillis();while(SystemClock.uptimeMillis()<calm+20000&&root.getHeight()!=field("suggestions").getHeight()+surface.getHeight()+toolbar.getHeight())SystemClock.sleep(100);
+   report.append("MEASURE first layout settled after ").append(SystemClock.uptimeMillis()-calm).append(" ms\n");idle=root.getHeight();
    check(root.getHeight()==((View)field("suggestions")).getHeight()+surface.getHeight()+toolbar.getHeight(),"Idle keyboard is suggestion bar, toolbar and keys (root="+root.getHeight()+" bar="+((View)field("suggestions")).getHeight()+" toolbar="+toolbar.getHeight()+" keys="+surface.getHeight()+")");bounds("normal");
    main(()->service.key("h"));
    long loaded=SystemClock.uptimeMillis()+60000;while(SystemClock.uptimeMillis()<loaded&&((ViewGroup)field("suggestions")).getChildCount()==0)SystemClock.sleep(200);

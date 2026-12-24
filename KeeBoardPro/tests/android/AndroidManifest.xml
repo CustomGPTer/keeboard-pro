@@ -5,4 +5,5 @@
  <instrumentation android:name="com.jonjackson.keeboardpro.validation.NativeChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro native checks"/>
  <instrumentation android:name="com.jonjackson.keeboardpro.validation.NavigationChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro navigation spacing checks"/>
 <instrumentation android:name="com.jonjackson.keeboardpro.validation.LifecycleChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro burn lifecycle checks"/>
+ <instrumentation android:name="com.jonjackson.keeboardpro.validation.AuditChecks" android:targetPackage="com.jonjackson.keeboardpro" android:label="KeeBoard Pro 1.0.8 fault checks"/>
 </manifest>

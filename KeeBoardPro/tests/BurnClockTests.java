@@ -58,6 +58,12 @@ public final class BurnClockTests {
         check("Unset is never due",!BurnClock.isDue(0,t));
         check("Earliest ignores unset times",BurnClock.earliest(0,t+5,t+3,0)==t+3);
         check("Earliest of nothing is unset",BurnClock.earliest(0,0)==0);
+        // Clock changes (1.0.8): an overdue daily burn still runs, any other moves to the new local time
+        check("Clock change keeps an overdue daily burn",BurnClock.dailyAfterClockChange(t-5*M,t,180,TimeZone.getTimeZone("Europe/London"))==t-5*M);
+        check("Clock change moves a daily burn that isn't due",BurnClock.dailyAfterClockChange(t+5*M,t,180,TimeZone.getTimeZone("Asia/Tokyo"))==BurnClock.nextDaily(t,180,TimeZone.getTimeZone("Asia/Tokyo")));
+        check("Clock change sets a daily burn that had no time yet",BurnClock.dailyAfterClockChange(0,t,180,TimeZone.getTimeZone("Europe/London"))==BurnClock.nextDaily(t,180,TimeZone.getTimeZone("Europe/London")));
+        check("Clock moved back: an interval burn is at most one interval away",BurnClock.intervalAfterClockChange(t+500*M,t,60)==t+60*M);
+        check("Clock moved forward: an interval burn keeps its time",BurnClock.intervalAfterClockChange(t+20*M,t,60)==t+20*M);
         System.out.println(pass+" passed, "+fail+" failed");
         if(fail>0)System.exit(1);
     }

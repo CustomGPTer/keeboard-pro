@@ -41,6 +41,16 @@ public final class EngineTests {
   check(m.obviousCorrection("shodv","that")==null,"Unclear typo left alone: shodv");check("weird".equals(m.obviousCorrection("wierd",null)),"With word frequencies: wierd -> weird (far more common than wired)");
   for(String w:new String[]{"wich","dosent","ab","qzxv","noone","alot","tyoing","hello","colour","gonna","lol"})check(m.obviousCorrection(w,null)==null,"With word frequencies, left alone: "+w);
   for(String[] pr:new String[][]{{"teh","the"},{"becuase","because"},{"recieve","receive"},{"untill","until"},{"seperate","separate"},{"definately","definitely"},{"jsut","just"},{"freind","friend"},{"thier","their"},{"goverment","government"}})check(pr[1].equals(m.obviousCorrection(pr[0],null)),"With word frequencies: "+pr[0]+" -> "+pr[1]);
+  // 1.0.8: real names and words missing from the dictionary are never auto-corrected; typos and missing apostrophes still are.
+  LanguageEngine us8=new LanguageEngine();us8.load(new FileReader(args[0]+"/assets/en_US.txt"));us8.loadCase(new FileReader(args[0]+"/assets/en_US_case.txt"));us8.loadModel(new FileReader(args[0]+"/assets/en_freq.txt"),new FileReader(args[0]+"/assets/en_next.txt"));
+  for(LanguageEngine e:new LanguageEngine[]{m,us8})e.loadKeep(new FileReader(args[0]+"/assets/en_keep.txt"));
+  for(LanguageEngine e:new LanguageEngine[]{m,us8}){
+   for(String w:new String[]{"theo","Theo","idris","seamus","hailey","tennant","gough","southwark","anfield","harrogate","stockport","penzance","yoghurt","grandad","aunty","siri","crypto","vlog","repo","rebar","coshh","iplayer","skoda","keeboard","renewables","adhd"})check(e.obviousCorrection(w,null)==null,"Real name or word left alone: "+w);
+   for(String[] pr:new String[][]{{"teh","the"},{"becuase","because"},{"recieve","receive"},{"jsut","just"},{"wierd","weird"},{"occured","occurred"},{"dont","don't"},{"couldnt","couldn't"},{"csn","can"}})check(pr[1].equals(e.obviousCorrection(pr[0],null)),"Typo still corrected: "+pr[0]+" -> "+pr[1]);
+  }
+  check("colour".equals(m.obviousCorrection("color",null)),"UK dictionary still offers the UK spelling: color -> colour");check("color".equals(us8.obviousCorrection("colour",null)),"US dictionary still offers the US spelling: colour -> color");
+  int kept=0;try(BufferedReader k=new BufferedReader(new FileReader(args[0]+"/assets/en_keep.txt"))){String w;while((w=k.readLine())!=null){kept++;if(m.obviousCorrection(w,null)!=null||us8.obviousCorrection(w,null)!=null)throw new AssertionError("Changed: "+w);}}check(kept>1500,"All "+kept+" listed names and words left alone in both dictionaries");
+  check(LanguageEngine.trailingWord("said 'hel").equals("hel"),"An opening quote mark is not part of the word");check(LanguageEngine.trailingWord("don't").equals("don't")&&LanguageEngine.trailingWord("it’s").equals("it’s"),"An apostrophe inside a word is");check(LanguageEngine.trailingWord("it '").isEmpty(),"A quote mark alone is no word");
   long t0=System.nanoTime();for(String w:new String[]{"t","ty","typ","typi","typin","typing","s","so","som","some","somet","someti","sometim","sometime","sometimes"})m.suggest(w,3,"the");long ms=(System.nanoTime()-t0)/1000000;check(ms<400,"15 keystrokes answered in "+ms+" ms");
   System.out.println("TOTAL PASSED: "+passed);
  }

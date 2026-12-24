@@ -24,10 +24,12 @@ public final class MediaProvider extends ContentProvider {
   byte[] bytes;try(InputStream in=c.getContentResolver().openInputStream(uri)){if(in==null)throw new IOException("Cannot read image");bytes=SecureStore.read(in,12*1024*1024);}
   BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);if(opts.outWidth<1||opts.outHeight<1||opts.outWidth>8192||opts.outHeight>8192)throw new IOException("Unsupported image size");
   String mime=opts.outMimeType;String ext="image/gif".equals(mime)?".gif":"image/webp".equals(mime)?".webp":"image/jpeg".equals(mime)?".jpg":"image/png".equals(mime)?".png":null;if(ext==null)throw new IOException("Unsupported image format");
-  String name=prefix+UUID.randomUUID().toString()+ext;try(FileOutputStream out=new FileOutputStream(new File(directory(c),name))){out.write(bytes);}return name;
+  String name=prefix+UUID.randomUUID().toString()+ext;File dest=new File(directory(c),name);try(FileOutputStream out=new FileOutputStream(dest)){out.write(bytes);}catch(IOException e){dest.delete();throw e;}return name;
  }
  public static File bundled(Context c,String asset)throws IOException{
-  String name=asset.substring(asset.lastIndexOf('/')+1);File dest=new File(directory(c),name);if(!dest.exists())try(InputStream in=c.getAssets().open(asset);FileOutputStream out=new FileOutputStream(dest)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}return dest;
+  String name=asset.substring(asset.lastIndexOf('/')+1);File dest=new File(directory(c),name),part=new File(directory(c),name+".part");
+  // Copied to a side file first: an interrupted copy (storage full, app closed) never leaves a broken picture behind, and one that is there is replaced.
+  try(InputStream in=c.getAssets().open(asset)){if(dest.isFile()&&dest.length()==in.available())return dest;try(FileOutputStream out=new FileOutputStream(part)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}if(!part.renameTo(dest))throw new IOException("Could not prepare the picture");}catch(IOException e){part.delete();throw e;}return dest;
  }
  @Override public boolean onCreate(){return true;}
  @Override public String getType(Uri u){return type(u.getLastPathSegment()==null?"":u.getLastPathSegment());}

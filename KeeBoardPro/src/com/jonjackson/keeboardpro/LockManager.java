@@ -4,6 +4,8 @@
 package com.jonjackson.keeboardpro;
 
 import android.content.*;
+import android.hardware.biometrics.BiometricManager;
+import android.os.*;
 import java.security.*;
 import java.security.spec.KeySpec;
 import javax.crypto.SecretKeyFactory;
@@ -19,7 +21,9 @@ public final class LockManager {
     private static volatile long fingerprintGrant;
 
     public static boolean enabled(Context c){return new Prefs(c).b("lock_on")&&BurnManager.state(c).contains("lock_hash");}
-    public static boolean fingerprint(Context c){return new Prefs(c).b("lock_fingerprint");}
+    /** Offered only when it is switched on and the phone has a fingerprint (or face) set up. */
+    public static boolean fingerprint(Context c){return new Prefs(c).b("lock_fingerprint")&&enrolled(c);}
+    private static boolean enrolled(Context c){try{BiometricManager m=c.getSystemService(BiometricManager.class);return m!=null&&(Build.VERSION.SDK_INT>=30?m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK):m.canAuthenticate())==BiometricManager.BIOMETRIC_SUCCESS;}catch(RuntimeException e){return false;}}
     public static boolean keyboardLocked(Context c){return enabled(c)&&!keyboardUnlocked;}
     /** True once, right after a fingerprint unlock made for the keyboard. */
     public static boolean consumeGrant(){boolean ok=fingerprintGrant>System.currentTimeMillis();fingerprintGrant=0;return ok;}
@@ -31,13 +35,14 @@ public final class LockManager {
 
     public static void setPin(Context c,String pin){
         byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
-        BurnManager.state(c).edit().putString("lock_salt",hex(salt)).putString("lock_hash",hex(hash(pin,salt))).putInt("lock_fails",0).putLong("lock_until",0).commit();
+        BurnManager.state(c).edit().putString("lock_salt",hex(salt)).putString("lock_hash",hex(hash(pin,salt))).putInt("lock_fails",0).remove("lock_until").remove("lock_wait").remove("lock_from").remove("lock_rounds").commit();
         new Prefs(c).put("lock_on",true);
     }
-    public static void remove(Context c){BurnManager.state(c).edit().remove("lock_salt").remove("lock_hash").remove("lock_fails").remove("lock_until").commit();new Prefs(c).put("lock_on",false);keyboardUnlocked=false;}
+    public static void remove(Context c){BurnManager.state(c).edit().remove("lock_salt").remove("lock_hash").remove("lock_fails").remove("lock_until").remove("lock_wait").remove("lock_from").remove("lock_rounds").commit();new Prefs(c).put("lock_on",false);keyboardUnlocked=false;}
 
-    /** Milliseconds the user must wait before another try, after repeated wrong PINs (when burn-after-wrong-PINs is off). */
-    public static long waitLeft(Context c){return Math.max(0,BurnManager.state(c).getLong("lock_until",0)-System.currentTimeMillis());}
+    /** Milliseconds the user must wait before another try, after repeated wrong PINs (when burn-after-wrong-PINs is off).
+     *  Counted on the time the phone has been running, not its clock, so changing the date doesn't end the wait. A restart begins it again. */
+    public static long waitLeft(Context c){SharedPreferences st=BurnManager.state(c);long wait=st.getLong("lock_wait",0),from=st.getLong("lock_from",0),now=SystemClock.elapsedRealtime();return wait<=0?0:Math.max(0,now<from?wait-now:wait-(now-from));}
     public static int fails(Context c){return BurnManager.state(c).getInt("lock_fails",0);}
 
     public enum Result{OK,WRONG,WAIT,BURNED}
@@ -47,14 +52,14 @@ public final class LockManager {
         SharedPreferences st=BurnManager.state(c);
         if(waitLeft(c)>0)return Result.WAIT;
         byte[] salt=unhex(st.getString("lock_salt",""));byte[] want=unhex(st.getString("lock_hash",""));
-        if(pin!=null&&salt.length>0&&MessageDigest.isEqual(want,hash(pin,salt))){st.edit().putInt("lock_fails",0).putInt("lock_rounds",0).commit();return Result.OK;}
+        if(pin!=null&&salt.length>0&&MessageDigest.isEqual(want,hash(pin,salt))){st.edit().putInt("lock_fails",0).putInt("lock_rounds",0).remove("lock_wait").commit();return Result.OK;}
         int fails=st.getInt("lock_fails",0)+1;
         if(fails>=MAX_FAILS){
             if(new Prefs(c).b("burn_wrong_pin")){st.edit().putInt("lock_fails",0).commit();BurnManager.burn(c,"Wrong PIN "+MAX_FAILS+" times");return Result.BURNED;}
             int rounds=st.getInt("lock_rounds",0);long wait=30_000L<<Math.min(rounds,6);
-            st.edit().putInt("lock_fails",0).putInt("lock_rounds",rounds+1).putLong("lock_until",System.currentTimeMillis()+wait).commit();return Result.WAIT;
+            st.edit().putInt("lock_fails",0).putInt("lock_rounds",rounds+1).putLong("lock_wait",wait).putLong("lock_from",SystemClock.elapsedRealtime()).commit();return Result.WAIT;
         }
-        st.edit().putInt("lock_fails",fails).commit();return Result.WRONG;
+        st.edit().putInt("lock_fails",fails).remove("lock_wait").commit();return Result.WRONG;
     }
 
     /** Forgotten PIN: every personal item is burned (whatever is ticked), then the lock is removed. */

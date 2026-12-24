@@ -1,6 +1,6 @@
-# KeeBoard Pro 1.0.7
+# KeeBoard Pro 1.0.8
 
-Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 8; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
+Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 9; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
 
 Read docs/KeeBoardPro_Install_and_Recovery_Guide.md for installation, features, privacy, practical limits and rebuilding. Exact checks are in docs/VALIDATION_SUMMARY.md and the test reports beside it. Changes are in docs/CHANGELOG.md.
 
@@ -23,7 +23,7 @@ signing/KeeBoardPro_Release.p12, signing/password.txt, alias keeboardpro-release
     javac -d out src/com/jonjackson/keeboardpro/BurnClock.java tests/BurnClockTests.java && java -cp out BurnClockTests
     javac -d out2 src/com/jonjackson/keeboardpro/LanguageEngine.java tests/EngineTests.java && java -cp out2 com.jonjackson.keeboardpro.EngineTests .
     python3 scripts/audit_release.py
-    python3 scripts/build_android_tests.py   (on-phone checks: RuntimeChecks, NativeChecks, NavigationChecks, LifecycleChecks)
+    python3 scripts/build_android_tests.py   (on-phone checks: RuntimeChecks, NativeChecks, NavigationChecks, LifecycleChecks, AuditChecks)
 
 ## Privacy and authorship
 
