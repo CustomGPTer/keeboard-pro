@@ -1,24 +1,16 @@
-KeeBoard Pro 1.0.8
+KeeBoard Pro 1.1.0
 
-A full check of the app, with 54 faults fixed. No new permissions, and still no internet access. It installs over your current version and keeps everything.
+Three new features. No new permissions, and still no internet access. It installs over your current version and keeps everything.
 
-Typing
-- Fast two-thumb typing no longer drops letters.
-- Auto-correction leaves real names and words alone: Theo, Idris, Southwark, yoghurt, grandad and about 1,650 more.
-- Tapping a suggestion no longer leaves stray spaces, turns one tap of space into a full stop, or leaves the end of the old word behind.
-- The cursor steps over a whole emoji. The symbols page and emoji panel stay open while you use them.
-- Capitals follow what each box asks for: none in username boxes, every word in name boxes.
+Learned words (off until you turn it on)
+- Settings › Corrections and suggestions › Learned words. A word the dictionary doesn't know is learned once you have typed it 3 times, then suggested as you type and left alone by auto-correction.
+- Only single words are counted, never sentences. Nothing is counted in password, private, email or web boxes, or in Incognito.
+- Every learned word is listed, and you can remove one or stop it being learned again. They are encrypted, burn with Personal words, and sit behind the PIN when the lock is on.
 
-Private data and burn
-- A large clipboard, a full phone or a badly timed shutdown can no longer lock you out of your saved data.
-- A burn works even when the phone's storage is full, and one that is cut short runs again.
-- The inactivity burn can't run while you are typing, and turning it on counts from now.
-- Changing the clock or time zone no longer skips or delays a burn, or ends the wait after wrong PINs.
-- Every part of a copy is kept, and a very long copy no longer freezes the clipboard panel.
+Emoji suggestions
+- Type pizza or happy birthday and matching emojis show at the end of the suggestion bar. Tap to add one, hold to swap the word for it. About 1,680 words and phrases, with a switch to turn it off.
 
-Screens
-- The light theme is readable, emojis are no longer faded, large text fits, and background photos are the right way up.
-- Screen readers such as TalkBack are told which key your finger is on.
-- Settings are easier to read on Android 15 and later, and turning the phone keeps your page.
+Colour picker
+- Theme › Custom colours opens a picker with a live preview of the keyboard, instead of asking for a colour code. It warns you when letters would be hard to read.
 
 The full list is in the source: KeeBoardPro/docs/CHANGELOG.md.
