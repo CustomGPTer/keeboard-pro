@@ -6,7 +6,7 @@ These separate components retain their own required notices, shown in About → 
 
 - English SCOWL/Hunspell-derived dictionaries from wooorm/dictionaries: original dictionary MIT/BSD notices and their component notices are included in full.
 - Noto Color Emoji font: SIL Open Font License 1.1.
-- Unicode emoji-test data and CLDR English annotations: Unicode licence.
+- Unicode emoji-test data and CLDR English annotations: Unicode licence. The emoji suggestion list (assets/emoji_words.txt, built by scripts/build_emoji_words.py) is hand-picked, with the rest taken from the Unicode emoji names.
 - Vosk Android 0.3.75 speech engine and small English US 0.15 model: Apache 2.0. The model is an English recognition model, not a translation database.
 - JNA 5.18.1: Apache 2.0 option selected; native libffi notices retained.
 - Kaldi and OpenBLAS native component notices retained for Vosk dependencies.

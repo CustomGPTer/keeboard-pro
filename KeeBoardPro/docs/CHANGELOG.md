@@ -1,5 +1,23 @@
 # KeeBoard Pro changes
 
+## 1.1.0 — 24 December 2026
+
+Three new features. No new permissions, still no internet access.
+
+Learned words (off until you turn it on)
+- Settings › Corrections and suggestions › Learned words. A word the dictionary doesn't know is learned once you have typed it 3 times, then suggested as you type and left alone by auto-correction.
+- Only single words are counted, never sentences. Nothing is counted in password, private, email or web boxes, or in Incognito, and a word you go back and change isn't counted. A count is dropped after 60 days without a use.
+- The page lists every learned word. Tap one to remove it or to stop it being learned again. Turning learning off deletes the counts and keeps the words.
+- Kept in the encrypted store, burned with Personal words, included in encrypted backups, and behind the PIN when the lock is on.
+
+Emoji suggestions
+- Type a word or phrase such as pizza or happy birthday and matching emojis show at the end of the suggestion bar. Tap to add one after the word, hold to swap the word for it.
+- About 1,680 words and phrases, worked out on the phone. Never in password, private, email or web boxes, or in Incognito. On by default, with a switch in Corrections and suggestions.
+
+Colour picker
+- Theme › Custom colours now opens a picker with a live preview of the keyboard, a colour square, a rainbow bar and 14 ready-made colours. The list shows each colour by name with a dot. A colour code can still be typed or pasted.
+- It says so when letters or suggestions would be hard to read. Reset puts the usual colour back. It works with a screen reader and with arrow keys.
+
 ## 1.0.8 — 24 December 2026
 
 A full check of the app, with every confirmed fault fixed. No new permissions, still no internet access.

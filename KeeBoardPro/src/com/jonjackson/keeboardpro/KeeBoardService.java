@@ -32,12 +32,14 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private LinearLayout root,body,toolbar,suggestions,frame;private KeySurface surface;private TextView voiceStatus;private EditText localField;
  private final Handler ui=new Handler(Looper.getMainLooper());private final ExecutorService worker=Executors.newSingleThreadExecutor();private volatile LanguageEngine language;private int generation;private int mode;private boolean upper,locked,secret,incognito,closing;private long lastShift;private String panel="keyboard",lastInserted="",lastDeleted="";private boolean undoDeleted,autoSpace;private String correctionContext,correctionOriginal,rejectedContext;
  /** The box being typed in, to tell an app refreshing its text from a move to another box. */
+ /** A word just finished that may be learned. It counts once the next word is finished or the box is left, unless it was changed first. */
+ private String pendingWord;private boolean pendingStart;private int pendingBurns;private EmojiWords emojiWords;
  private String field="";private boolean sameField,spaceTyped;private long takenStamp=-1;
  private final java.util.List<View> inlineViews=new java.util.ArrayList<>();private boolean toolbarChips;private int inlineSerial;private java.util.List<String> glideCandidates=Collections.emptyList();
  private JSONArray emojiCatalog,mediaCatalog;private Typeface emojiTypeface;private String emojiGroup="Recent";private boolean clipboardListening,destroyed;private int inputSerial;private long failedStamp=-1;
  private final ClipboardManager.OnPrimaryClipChangedListener clipListener=()->{if(prefs.b("private_clipboard")){privateCopy();return;}if(isInputViewShown()&&!privateMode()&&prefs.b("clipboard_history")){final int serial=inputSerial;final ClipData snapshot=manager.getPrimaryClip();worker.execute(()->{if(serial==inputSerial&&!privateMode()&&!closing)clipboard.capture(snapshot);});}};
  @Override public void onCreate(){super.onCreate();current=new java.lang.ref.WeakReference<>(this);prefs=new Prefs(this);store=SecureStore.get(this);clipboard=new ClipboardVault(this);manager=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);voice=new VoiceController(this);loadLanguage();BurnManager.state(this).edit().putBoolean("ime_selected",true).apply();BurnManager.check(this);registerClipboard();catchUp();}
- private void loadLanguage(){int ticket=++generation;String lang=prefs.s("language");worker.execute(()->{try{LanguageEngine l=Lexicons.get(this,lang);ui.post(()->{if(ticket==generation){language=l;refreshSuggestions();}});}catch(IOException e){ui.post(()->toast("The bundled dictionary could not be loaded"));}});}
+ private void loadLanguage(){int ticket=++generation;String lang=prefs.s("language");worker.execute(()->{try{LanguageEngine l=Lexicons.get(this,lang);EmojiWords w=Lexicons.emojiWords(this);ui.post(()->{if(ticket==generation){language=l;emojiWords=w;refreshSuggestions();}});}catch(IOException e){ui.post(()->toast("The bundled dictionary could not be loaded"));}});}
  @Override public View onCreateInputView(){
   // An opaque theme window can leave a black band beyond the actual content.
   getWindow().getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -50,16 +52,16 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private static String fieldKey(EditorInfo e){return e.packageName+"|"+e.fieldId+"|"+e.inputType+"|"+e.imeOptions+"|"+e.fieldName+"|"+e.hintText+"|"+e.label;}
  @Override public void onStartInput(EditorInfo info,boolean restarting){super.onStartInput(info,restarting);
   // Apps restart the box whenever they set its text themselves: stay on the symbols page or panel that is open.
-  String now=fieldKey(info);sameField=restarting&&root!=null&&!closing&&isInputViewShown()&&now.equals(field);field=now;inlineSerial++;inlineViews.clear();if(sameField)return;
+  String now=fieldKey(info);sameField=restarting&&root!=null&&!closing&&isInputViewShown()&&now.equals(field);field=now;inlineSerial++;inlineViews.clear();if(sameField)return;countWord();
   inputSerial++;voice.stop(true);mode=0;panel="keyboard";localField=null;lastInserted=lastDeleted="";glideCandidates=Collections.emptyList();autoSpace=false;correctionContext=rejectedContext=null;spaceTyped=false;
   int type=info.inputType;int cls=type&InputType.TYPE_MASK_CLASS;int variation=type&InputType.TYPE_MASK_VARIATION;
   secret=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
   if(cls==InputType.TYPE_CLASS_PHONE)mode=4;else if(cls==InputType.TYPE_CLASS_NUMBER||cls==InputType.TYPE_CLASS_DATETIME)mode=3;
   upper=false;locked=false;loadLanguage();if(root!=null)buildKeyboard();
  }
- @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);closing=false;BurnManager.check(this);BurnManager.used(this);if(language!=null)language.setPersonal(store.words());if(sameField){sameField=false;if(panel.equals("keyboard")){updateCase();refreshSuggestions();}return;}surface.reload();buildKeyboard();registerClipboard();catchUp();if(!privateMode())clipboard.items();if(LockManager.consumeGrant()){LockManager.unlockKeyboard();clipboardPanel();}}
- @Override public void onFinishInputView(boolean finishing){closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();BurnManager.used(this);localField=null;super.onFinishInputView(finishing);}
- @Override public void onFinishInput(){voice.stop(true);inputSerial++;super.onFinishInput();}
+ @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);closing=false;BurnManager.check(this);BurnManager.used(this);if(language!=null)language.setPersonal(store.allWords());if(sameField){sameField=false;if(panel.equals("keyboard")){updateCase();refreshSuggestions();}return;}surface.reload();buildKeyboard();registerClipboard();catchUp();if(!privateMode())clipboard.items();if(LockManager.consumeGrant()){LockManager.unlockKeyboard();clipboardPanel();}}
+ @Override public void onFinishInputView(boolean finishing){countWord();closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();BurnManager.used(this);localField=null;super.onFinishInputView(finishing);}
+ @Override public void onFinishInput(){countWord();voice.stop(true);inputSerial++;super.onFinishInput();}
  @Override public void onWindowHidden(){closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();super.onWindowHidden();}
  @Override public void onDestroy(){destroyed=true;unregisterClipboard();if(!BurnManager.selected(this)){if(prefs.b("burn_switch"))BurnManager.burn(this,"Keyboard switched");BurnManager.state(this).edit().putBoolean("ime_selected",false).commit();}else if(prefs.b("burn_switch"))BurnManager.checkSoon(this);voice.close();worker.shutdownNow();if(surface!=null)surface.dispose();current.clear();super.onDestroy();}
  @Override public void onUpdateSelection(int oldStart,int oldEnd,int newStart,int newEnd,int composingStart,int composingEnd){super.onUpdateSelection(oldStart,oldEnd,newStart,newEnd,composingStart,composingEnd);if(surface!=null&&localField==null&&panel.equals("keyboard")){updateCase();refreshSuggestions();}}
@@ -86,7 +88,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  }
  private void wipeIf(long stamp){try{ClipData now=manager.getPrimaryClip();if(now!=null&&now.getDescription().getTimestamp()==stamp)manager.clearPrimaryClip();}catch(Exception ignored){}}
  /** A burn just ran: rebuild from what is left. */
- public void afterBurn(){if(destroyed)return;ui.post(()->{if(destroyed)return;if(language!=null)language.setPersonal(store.words());if(root!=null&&surface!=null){surface.reload();if(panel.equals("Clipboard"))clipboardPanel();else buildKeyboard();}});}
+ public void afterBurn(){if(destroyed)return;ui.post(()->{if(destroyed)return;pendingWord=null;if(language!=null)language.setPersonal(store.allWords());if(root!=null&&surface!=null){surface.reload();if(panel.equals("Clipboard"))clipboardPanel();else buildKeyboard();}});}
  private void unregisterClipboard(){if(clipboardListening){manager.removePrimaryClipChangedListener(clipListener);clipboardListening=false;}}
  /** Ordinary text: not an email address, web address or a field that asks for no suggestions. */
  private boolean plainText(){EditorInfo info=getCurrentInputEditorInfo();if(info==null)return true;int t=info.inputType;if((t&InputType.TYPE_MASK_CLASS)!=InputType.TYPE_CLASS_TEXT)return false;int v=t&InputType.TYPE_MASK_VARIATION;return v!=InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_URI&&(t&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;}
@@ -159,10 +161,13 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
    case "EMOJI":if(localField!=null)localField.clearFocus();emojiPanel("Recent");return;
    case "BACK":delete();return;
    case "SPACE":space();return;
-   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){autoSpace=false;ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");autoSpace=false;}updateCase();return;
+   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){wordDone(null,false);EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){autoSpace=false;countWord();ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");autoSpace=false;}updateCase();return;
   }
+  // More typed straight onto a finished word (john.smith, a word gone back to): it wasn't a word of its own.
+  if(pendingWord!=null&&localField==null&&!".,!?;:)\"”".contains(value)&&before(pendingWord.length()+4).toString().replaceAll("[.,!?;:)\"”]+$","").endsWith(pendingWord))pendingWord=null;
   if(value.length()==1&&Character.isLetter(value.charAt(0))){if(localField==null&&justInserted()&&!lastInserted.endsWith(" "))commit(" ");autoSpace=false;if(upper||locked)value=value.toUpperCase(Locale.ROOT);commit(value);if(!locked)upper=false;EditorInfo info=getCurrentInputEditorInfo();if(info!=null&&(info.inputType&InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)!=0)updateCase();else surface.state(mode,upper||locked,locked,actionLabel(),secret);}
   else{
+   if(".,!?;:)\"”".contains(value))wordDone(null,false);
    if(".,!?;:".contains(value)&&localField==null&&ic!=null&&justInserted()&&lastInserted.endsWith(" "))ic.deleteSurroundingText(1,0);
    commit(value);autoSpace=false;if(prefs.b("apostrophe_switch")&&value.equals("'")&&mode!=0){mode=0;surface.state(mode,upper||locked,locked,actionLabel(),secret);}if(prefs.b("auto_space_punctuation")&&plainText()&&".,!?;:".contains(value)&&localField==null){commit(" ");autoSpace=true;}updateCase();
   }
@@ -175,10 +180,27 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   boolean second=spaceTyped;String before=before(100).toString(),word=LanguageEngine.trailingWord(before);
   String corrected=null;
   if(prefs.b("autocorrect")&&plainText()&&!privateMode()&&language!=null&&!before.equals(rejectedContext)&&acceptableCase(before,word)){corrected=language.obviousCorrection(word,LanguageEngine.previousWord(before));if(corrected==null)corrected=pronounI(word);if(corrected!=null)replaceWord(corrected,false);}
+  if(corrected==null)wordDone(before,before.equals(rejectedContext));else countWord();
   rejectedContext=null;
   if(second&&prefs.b("double_space")&&plainText()&&before.endsWith(" ")&&before.length()>1&&Character.isLetterOrDigit(before.charAt(before.length()-2))){ic.deleteSurroundingText(1,0);commit(". ");}else{commit(" ");spaceTyped=true;}autoSpace=false;updateCase();
   if(corrected!=null){correctionOriginal=word;correctionContext=before(100).toString();}
  }
+ /** The word before the cursor has just been finished. If Learned words is on and the dictionary doesn't know it, it is held to be counted.
+  *  Never in password, private, Incognito, email or web boxes. 'kept': the user put it back after an auto-correction, so it is no slip. */
+ private void wordDone(String text,boolean kept){
+  countWord();if(!prefs.b("learn_words")||localField!=null||language==null||!plainText()||privateMode())return;
+  String before=text!=null?text:before(100).toString(),typed=LanguageEngine.trailingWord(before),w=WordLearner.candidate(typed);if(w==null||language.contains(typed)||language.contains(w))return;
+  int at=before.length()-typed.length();if(at>0&&!Character.isWhitespace(before.charAt(at-1))&&"\"“‘'’([".indexOf(before.charAt(at-1))<0)return;
+  InputConnection ic=getCurrentInputConnection();CharSequence next=ic==null?null:ic.getTextAfterCursor(1,0);if(next!=null&&next.length()>0&&Character.isLetterOrDigit(next.charAt(0)))return;
+  if(!kept&&language.obviousCorrection(w,LanguageEngine.previousWord(before))!=null)return;
+  pendingWord=w;pendingStart=WordLearner.sentenceStart(before.substring(0,at));pendingBurns=store.burns();
+ }
+ private void countWord(){
+  if(pendingWord==null)return;final String w=pendingWord;final boolean start=pendingStart;final int burns=pendingBurns;pendingWord=null;if(!prefs.b("learn_words"))return;
+  worker.execute(()->{if(store.learn(w,start,System.currentTimeMillis()/86_400_000L,burns))ui.post(()->{if(!destroyed&&language!=null){language.setPersonal(store.allWords());refreshSuggestions();}});});
+ }
+ /** After a deletion: a finished word that has been gone back to is not counted yet. */
+ private void checkPending(){if(pendingWord==null)return;String b=before(60).toString();int i=b.length();while(i>0&&!Character.isLetter(b.charAt(i-1)))i--;if(i==b.length()||!b.substring(0,i).endsWith(pendingWord))pendingWord=null;}
  /** A lone lower-case i (and i'm, i'll, i've, i'd) is always the pronoun I. */
  private static String pronounI(String word){switch(word){case "i":return "I";case "i'm":case "i’m":return "I'm";case "i'll":case "i’ll":return "I'll";case "i've":case "i’ve":return "I've";case "i'd":case "i’d":return "I'd";default:return null;}}
  /** Never auto-correct names: a capital is allowed only at the start of a sentence. */
@@ -198,7 +220,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private void delete(){
   if(localField!=null&&localField.hasFocus()){Editable e=localField.getText();int a=Math.max(0,localField.getSelectionStart()),b=Math.max(a,localField.getSelectionEnd());if(a!=b)e.delete(a,b);else if(a>0)e.delete(graphemeStart(e.toString(),a),a);return;}
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;if(undoCorrection(ic))return;CharSequence selected=ic.getSelectedText(0);if(selected!=null&&selected.length()>0){lastDeleted=selected.toString();ic.commitText("",1);}else{String s=before(128).toString();if(!s.isEmpty()){int start=graphemeStart(s,s.length());lastDeleted=s.substring(start);ic.deleteSurroundingText(s.length()-start,0);}else{lastDeleted="";sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}}
-  lastInserted="";undoDeleted=true;autoSpace=false;updateCase();refreshSuggestions();
+  checkPending();lastInserted="";undoDeleted=true;autoSpace=false;updateCase();refreshSuggestions();
  }
  private static int graphemeStart(String text,int end){android.icu.text.BreakIterator b=android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT);b.setText(text);int n=b.preceding(end);return n<0?0:n;}
  /** Moves by whole characters, so the cursor never lands inside an emoji and splits it. */
@@ -210,7 +232,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;ExtractedText e=ic.getExtractedText(new ExtractedTextRequest(),0);if(e!=null&&e.text!=null){int pos=step(e.text.toString(),e.selectionEnd,delta);ic.setSelection(e.startOffset+pos,e.startOffset+pos);}else for(int i=0;i<Math.min(Math.abs(delta),10);i++)sendDownUpKeyEvents(delta<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);refreshSuggestions();
  }
  @Override public void deleteGesture(){
-  if(localField!=null){delete();return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String b=before(256).toString();int end=b.length();while(end>0&&Character.isWhitespace(b.charAt(end-1)))end--;int start=end;while(start>0&&!Character.isWhitespace(b.charAt(start-1)))start--;lastDeleted=b.substring(start);lastInserted="";undoDeleted=true;ic.deleteSurroundingText(b.length()-start,0);refreshSuggestions();
+  if(localField!=null){delete();return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String b=before(256).toString();int end=b.length();while(end>0&&Character.isWhitespace(b.charAt(end-1)))end--;int start=end;while(start>0&&!Character.isWhitespace(b.charAt(start-1)))start--;lastDeleted=b.substring(start);lastInserted="";undoDeleted=true;ic.deleteSurroundingText(b.length()-start,0);checkPending();refreshSuggestions();
  }
  @Override public void longSpace(){tools();}
  @Override public void glide(java.util.List<float[]> points){
@@ -256,9 +278,23 @@ if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
   int bestSlot=options.size()==3?1:0;
   for(int slot=0;slot<options.size();slot++){final String s=options.get(slot);TextView t=text(s,15);t.setGravity(Gravity.CENTER);t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);if(slot==bestSlot)t.setTypeface(Typeface.DEFAULT_BOLD);if(prefs.b("spellcheck")&&!word.isEmpty()&&!language.contains(word))t.setTextColor(surface.accentColour());t.setOnClickListener(v->{if(word.isEmpty()){commit((needsSpace()?" ":"")+s+" ");autoSpace=true;}else replaceWord(s,true);});t.setOnLongClickListener(v->{if(!privateMode())addWord(s,"Added to your personal dictionary");return true;});suggestions.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
   if(!word.isEmpty()&&!language.contains(word)){TextView add=text("+",20);add.setGravity(Gravity.CENTER);add.setContentDescription("Add typed word to personal dictionary");add.setOnClickListener(v->{addWord(word,"Word added");refreshSuggestions();});suggestions.addView(add,new LinearLayout.LayoutParams(dp(36),-1));}
+  showEmojis(context,options.isEmpty(),word.isEmpty()||language.contains(word));
  }
+ /** Emojis for the word just typed, at the end of the bar: tap adds one after the word, hold swaps the word for it. */
+ private void showEmojis(String context,boolean alone,boolean room){
+  if(!prefs.b("emoji_suggestions")||emojiWords==null||!plainText())return;final EmojiWords.Match m=emojiWords.find(context);if(m==null)return;
+  InputConnection ic=getCurrentInputConnection();CharSequence next=ic==null?null:ic.getTextAfterCursor(1,0);if(next!=null&&next.length()>0&&Character.isLetterOrDigit(next.charAt(0)))return;
+  if(alone)suggestions.addView(new View(this),new LinearLayout.LayoutParams(0,-1,1));
+  int width=root.getWidth()>0?root.getWidth():getResources().getDisplayMetrics().widthPixels,most=room&&width>=dp(320)?2:1;
+  for(int i=0;i<Math.min(most,m.emojis.size());i++){final String e=m.emojis.get(i);TextView t=text(e,19);t.setGravity(Gravity.CENTER);t.setSingleLine(true);t.setTypeface(emojiFont());t.setContentDescription(e+" for "+m.text+". Tap to add, hold to swap the word");
+   t.setOnClickListener(v->{wordDone(null,false);String b=before(1).toString();commit((b.isEmpty()||Character.isWhitespace(b.charAt(0))?"":" ")+e);emojiUsed(e);});
+   t.setOnLongClickListener(v->{InputConnection c=getCurrentInputConnection();String whole=m.text+m.tail;if(c==null||!before(whole.length()).toString().equals(whole))return true;c.beginBatchEdit();c.deleteSurroundingText(whole.length(),0);commit(e+m.tail);c.endBatchEdit();emojiUsed(e);return true;});
+   suggestions.addView(t,new LinearLayout.LayoutParams(dp(38),-1));}
+ }
+ private void emojiUsed(String e){autoSpace=true;if(!privateMode())store.remember("emoji_recent",e,100);refreshSuggestions();}
+ private Typeface emojiFont(){if(emojiTypeface==null)try{emojiTypeface=Typeface.createFromAsset(getAssets(),"NotoColorEmoji.ttf");}catch(RuntimeException e){return Typeface.DEFAULT;}return emojiTypeface;}
  /** Adds a personal word and says what really happened. */
- private void addWord(String w,String done){boolean ok=store.addWord(w);language.setPersonal(store.words());toast(ok?done:store.error().isEmpty()?"That word can't be added. Use letters and apostrophes, up to 40 characters":store.error());}
+ private void addWord(String w,String done){boolean ok=store.addWord(w);language.setPersonal(store.allWords());toast(ok?done:store.error().isEmpty()?"That word can't be added. Use letters and apostrophes, up to 40 characters":store.error());}
  /** A next word tapped straight after a word, number or punctuation mark needs its own space first. */
  private boolean needsSpace(){String b=before(1).toString();return !b.isEmpty()&&(Character.isLetterOrDigit(b.charAt(0))||",;:.!?)]}%…".indexOf(b.charAt(0))>=0);}
  /** Android-drawn autofill chips in a sideways-scrolling row. KeeBoard only holds the views, never the saved details. */
@@ -293,7 +329,7 @@ if(privateMode()||language==null||!prefs.b("word_suggestions"))return;
   e.setOnFocusChangeListener((v,focus)->{if(focus){localField=e;detachSurface();boolean land=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;body.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(land?120:220)));root.addView(surface,new LinearLayout.LayoutParams(-1,dp(land?145:185)));mode=0;surface.state(0,false,false,"✓",false);}else{localField=null;detachSurface();body.setLayoutParams(new LinearLayout.LayoutParams(-1,panelHeight()));}});
   e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){changed.run();}public void afterTextChanged(Editable s){}});return e;
  }
- private void ensureEmoji(){if(emojiCatalog!=null)return;try{emojiCatalog=new JSONArray(readAsset("emoji.json"));emojiTypeface=Typeface.createFromAsset(getAssets(),"NotoColorEmoji.ttf");}catch(Exception e){emojiCatalog=new JSONArray();}}
+ private void ensureEmoji(){if(emojiCatalog!=null)return;try{emojiCatalog=new JSONArray(readAsset("emoji.json"));emojiFont();}catch(Exception e){emojiCatalog=new JSONArray();}}
  private String readAsset(String name)throws IOException{try(InputStream in=getAssets().open(name)){return new String(SecureStore.read(in,4*1024*1024),StandardCharsets.UTF_8);}}
  private void emojiPanel(String group){
   ensureEmoji();emojiGroup=group;LinearLayout parent=beginPanel("Emojis");final EditText[] query={null};final GridView grid=new GridView(this);int across=root.getLayoutParams()!=null&&root.getLayoutParams().width>0?root.getLayoutParams().width:getResources().getDisplayMetrics().widthPixels;grid.setNumColumns(Math.max(3,across/dp(prefs.n("emoji_size")+20)));grid.setVerticalSpacing(dp(5));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);

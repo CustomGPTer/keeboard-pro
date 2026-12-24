@@ -60,7 +60,7 @@ public final class RuntimeChecks extends Instrumentation {
    main(()->{editor.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);editor.requestFocus();((InputMethodManager)context.getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(editor);});SystemClock.sleep(500);check((Boolean)field("secret"),"Password field recognised");check(field("suggestions")==null||((ViewGroup)field("suggestions")).getChildCount()==0,"Password field shows no suggestions");privateCall("clipboardPanel");screenshot("password");check(!new Prefs(context).b("clipboard_history"),"Private field does not enable clipboard");
    main(()->{editor.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);((InputMethodManager)context.getSystemService(Context.INPUT_METHOD_SERVICE)).restartInput(editor);});SystemClock.sleep(300);
       // 1.0.0 checks
-   check("1.0.8".equals(info.versionName)&&info.versionCode==9,"Version 1.0.8, versionCode 9");
+   check("1.1.0".equals(info.versionName)&&info.versionCode==10,"Version 1.1.0, versionCode 10");
    // 1.0.5 (KeeBoard 1.0.3): frequency- and context-ranked suggestions, next words, typo fixes, lone i.
    clear();keys("t","h","a","t","SPACE","s","h","o");SystemClock.sleep(600);check(hasText((View)field("suggestions"),"should"),"Typing 'that sho' offers should");
    clear();keys("m","e","SPACE","t","y","o","i","n","g");SystemClock.sleep(600);check(hasText((View)field("suggestions"),"typing"),"Typo 'tyoing' offers typing");
@@ -90,7 +90,7 @@ check(Arrays.stream(Prefs.PRESETS).anyMatch(t->t[0].equals("Torus")),"Torus them
    Method nav=SettingsActivity.class.getDeclaredMethod("navigate",String.class);nav.setAccessible(true);Method back=SettingsActivity.class.getDeclaredMethod("goBack");back.setAccessible(true);Field pageField=SettingsActivity.class.getDeclaredField("page");pageField.setAccessible(true);
    main(()->{try{nav.invoke(activity,"about");}catch(Exception e){throw new RuntimeException(e);}});
    final boolean[] dev={false};main(()->dev[0]=hasText(activity.getWindow().getDecorView(),"Developed by Jonathan Jackson"));check(dev[0],"About says Developed by Jonathan Jackson");
-   final boolean[] ver={false};main(()->ver[0]=hasText(activity.getWindow().getDecorView(),"KeeBoard Pro 1.0.8"));check(ver[0],"About shows the installed version");
+   final boolean[] ver={false};main(()->ver[0]=hasText(activity.getWindow().getDecorView(),"KeeBoard Pro 1.1.0"));check(ver[0],"About shows the installed version");
    screenshot("settings_about");
    main(()->{try{back.invoke(activity);}catch(Exception e){throw new RuntimeException(e);}});check("test".equals(pageField.get(activity)),"Back returns to the previous settings page");
    main(()->{try{back.invoke(activity);}catch(Exception e){throw new RuntimeException(e);}});check("home".equals(pageField.get(activity)),"Back from a page returns to the settings home");

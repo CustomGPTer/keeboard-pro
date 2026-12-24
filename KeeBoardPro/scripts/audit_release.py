@@ -14,6 +14,7 @@ with zipfile.ZipFile(apk) as z:
  check(len(json.loads(z.read('assets/media.json')))==60,'60 original offline media items')
  check('assets/voice-model.zip' in names,'Offline English voice model included for first use')
  check('assets/NotoColorEmoji.ttf' in names,'Emoji font bundled')
+ check(1500<len(z.read('assets/emoji_words.txt').splitlines())<3000,'Emoji suggestion words bundled')
  for name in ['libvosk.so','libjnidispatch.so']:
   n='lib/arm64-v8a/'+name;check(n in names,'ARM64 '+name+' included')
   data=z.read(n);import struct

@@ -57,6 +57,12 @@ KeeBoard Pro is everything in KeeBoard, plus three things for people who want th
 - **PIN and fingerprint:** protects the clipboard and the privacy, burn and backup settings. Typing never asks for it.
 - **The PIN stays in the keyboard:** it is typed on KeeBoard Pro's own pad, so the app you're in never sees it.
 
+### Typing extras
+
+- **Learned words:** optional, and off until you turn it on. A word the dictionary doesn't know is learned after you type it 3 times. It stays encrypted on the phone, and you can remove it or burn it.
+- **Emoji suggestions:** type pizza or happy birthday and the emoji shows in the suggestion bar.
+- **Colour picker:** pick your own keyboard colours with a live preview, and a warning if the letters would be hard to read.
+
 ### Everything from KeeBoard
 
 - **UK and US English** with predictive text ranked by how common each word is and the word before, next-word suggestions, strict auto-correction, glide typing, gestures, and voice typing worked out on the phone.

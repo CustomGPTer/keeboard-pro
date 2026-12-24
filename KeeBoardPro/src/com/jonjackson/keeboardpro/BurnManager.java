@@ -20,7 +20,7 @@ public final class BurnManager {
     /** What can burn: preference key, label. Ticked by default except settings. */
     public static final String[][] SCOPE={
         {"burn_clipboard","Clipboard","Every copied item, pinned items too, and anything held in memory"},
-        {"burn_words","Personal words","Words you added to the dictionary"},
+        {"burn_words","Personal words","Words you added to the dictionary, and learned words"},
         {"burn_shortcuts","Text shortcuts","Your reusable text snippets"},
         {"burn_emoji","Emoji history","Recent and favourite emojis"},
         {"burn_media","Imported pictures and GIFs","Pictures and GIFs you added, and copied images"},
@@ -45,7 +45,7 @@ public final class BurnManager {
         List<String> keys=new ArrayList<>();List<String> names=new ArrayList<>();
         for(String[] s:SCOPE)if(scope.contains(s[0]))names.add(s[1]);
         if(scope.contains("burn_clipboard")){keys.add("clipboard");ClipboardVault.forgetMemory();deleteFiles(c,"clip_");wipeSystemClipboard(c);}
-        if(scope.contains("burn_words"))keys.add("words");
+        if(scope.contains("burn_words")){keys.add("words");keys.addAll(SecureStore.LEARNING);}
         if(scope.contains("burn_shortcuts"))keys.add("shortcuts");
         if(scope.contains("burn_emoji")){keys.add("emoji_recent");keys.add("emoji_favourites");}
         if(scope.contains("burn_media")){deleteFiles(c,"user_");if(!scope.contains("burn_clipboard"))new ClipboardVault(c).removePictures();deleteFiles(c,"clip_");}

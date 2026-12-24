@@ -1,6 +1,6 @@
-# KeeBoard Pro 1.0.8
+# KeeBoard Pro 1.1.0
 
-Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 9; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
+Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 10; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
 
 Read docs/KeeBoardPro_Install_and_Recovery_Guide.md for installation, features, privacy, practical limits and rebuilding. Exact checks are in docs/VALIDATION_SUMMARY.md and the test reports beside it. Changes are in docs/CHANGELOG.md.
 
@@ -22,9 +22,10 @@ signing/KeeBoardPro_Release.p12, signing/password.txt, alias keeboardpro-release
 
     javac -d out src/com/jonjackson/keeboardpro/BurnClock.java tests/BurnClockTests.java && java -cp out BurnClockTests
     javac -d out2 src/com/jonjackson/keeboardpro/LanguageEngine.java tests/EngineTests.java && java -cp out2 com.jonjackson.keeboardpro.EngineTests .
+    javac -d out2 src/com/jonjackson/keeboardpro/WordLearner.java src/com/jonjackson/keeboardpro/EmojiWords.java tests/WordTests.java && java -cp out2 com.jonjackson.keeboardpro.WordTests .
     python3 scripts/audit_release.py
     python3 scripts/build_android_tests.py   (on-phone checks: RuntimeChecks, NativeChecks, NavigationChecks, LifecycleChecks, AuditChecks)
 
 ## Privacy and authorship
 
-No INTERNET permission. No accounts, ads, tracking, telemetry, automatic message learning, cloud backup or translation. Permissions: microphone (deliberate offline dictation), vibration (haptics), RECEIVE_BOOT_COMPLETED (burn timers carry on after a restart, and the optional burn on restart) and USE_BIOMETRIC (optional fingerprint unlock). No exact-alarm permission. The receiving app still receives what you type. Bundled dictionary, Unicode/font and voice components retain required notices in About → Licences. See COPYRIGHT.md and docs/THIRD_PARTY_COMPONENTS.md.
+No INTERNET permission. No accounts, ads, tracking, telemetry, cloud backup or translation. Nothing is learned from typing unless Learned words is turned on; then only single words are counted, encrypted on the phone. Permissions: microphone (deliberate offline dictation), vibration (haptics), RECEIVE_BOOT_COMPLETED (burn timers carry on after a restart, and the optional burn on restart) and USE_BIOMETRIC (optional fingerprint unlock). No exact-alarm permission. The receiving app still receives what you type. Bundled dictionary, Unicode/font and voice components retain required notices in About → Licences. See COPYRIGHT.md and docs/THIRD_PARTY_COMPONENTS.md.

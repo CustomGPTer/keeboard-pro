@@ -13,11 +13,12 @@ It does not protect against a phone that is already compromised, or the app you 
 
 ## How your data is protected
 
-1. **Encrypted store.** Private data (saved clipboard items, your dictionary, settings marked private) is encrypted with AES-256-GCM using a key held in Android Keystore, which cannot be exported (`SecureStore.java`).
+1. **Encrypted store.** Private data (saved clipboard items, your dictionary, learned words, settings marked private) is encrypted with AES-256-GCM using a key held in Android Keystore, which cannot be exported (`SecureStore.java`).
 2. **Burning rotates the key.** When data burns, what is left is re-encrypted under a brand-new key and the old key is destroyed, so anything written under the old key becomes unreadable (`SecureStore.java`, `BurnManager.java`).
 3. **Sensitive copies stay in memory.** Copies from password fields and Incognito copies are never written to storage. They are held in memory for 2 minutes, masked (`ClipboardVault.java`).
 4. **PIN lock.** The optional PIN is stored only as a PBKDF2-HMAC-SHA256 hash (120,000 rounds, random salt). Five wrong tries in a row either burn your data (if you turn that on) or make you wait 30 seconds, doubling each time. The PIN is typed on KeeBoard Pro's own pad, so the app you are in never sees it (`LockManager.java`).
 5. **Encrypted backups.** Backups are encrypted with AES-256-GCM using a key derived from your backup password with PBKDF2-HMAC-SHA256 (210,000 rounds) (`SettingsActivity.java`).
+6. **Learning only if you ask.** Learned words is off until you turn it on. When on, KeeBoard Pro counts single words the dictionary doesn't know, never sentences, and learns one after 3 uses. Nothing is counted in password, private, email or web boxes, or in Incognito. Counts and words sit in the encrypted store, burn with Personal words, and counts are dropped after 60 days or when you turn it off (`WordLearner.java`, `SecureStore.java`).
 
 ## Permissions
 

@@ -20,9 +20,11 @@ public final class KeySurface extends View {
  /** ink: the accent for text and thin lines, dark enough to read on the light palette. */
  private int bg,keyColour,textColour,accent,ink,special;private float density;private int hover=-1,focused=-1;
  public KeySurface(Context c,Listener l){super(c);listener=l;prefs=new Prefs(c);density=getResources().getDisplayMetrics().density;setFocusable(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);reload();}
+ /** True when the keyboard is showing its light palette. */
+ public static boolean light(Context c,Prefs prefs){String app=prefs.s("appearance");return app.equals("light")||(app.equals("system")&&(c.getResources().getConfiguration().uiMode&0x30)!=0x20);}
  public void reload(){
   bg=parse(prefs.s("background"),0xff202124);keyColour=parse(prefs.s("key_colour"),0xff37383a);textColour=parse(prefs.s("text_colour"),0xffe5e5e5);accent=parse(prefs.s("accent"),0xffa8c7fa);
-  String app=prefs.s("appearance");boolean light=app.equals("light")||(app.equals("system")&&(getResources().getConfiguration().uiMode&0x30)!=0x20);
+  boolean light=light(getContext(),prefs);
   if(light){bg=0xffe7e8ec;keyColour=0xffffffff;textColour=0xff26282d;}ink=light?0xff1557b0:accent;special=light?0xffd3d7df:blend(keyColour,textColour,.12f);
   File f=new File(getContext().getFilesDir(),"background.img");long stamp=f.isFile()?f.lastModified()^f.length():0;if(stamp!=backgroundStamp||(stamp!=0&&background==null)){backgroundStamp=stamp;if(background!=null){background.recycle();background=null;}if(stamp!=0)try{BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=2;background=BitmapFactory.decodeFile(f.getAbsolutePath(),o);}catch(Exception ignored){}}
   invalidate();

@@ -39,7 +39,7 @@ public final class LifecycleChecks extends Instrumentation {
      long until=SystemClock.uptimeMillis()+60000;while(KeeBoardService.currentInstance()==null&&SystemClock.uptimeMillis()<until){runOnMainSync(()->{android.widget.EditText e=find(a.getWindow().getDecorView());if(e!=null){e.requestFocus();((android.view.inputmethod.InputMethodManager)c.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(e,android.view.inputmethod.InputMethodManager.SHOW_FORCED);}});SystemClock.sleep(500);}
      check(KeeBoardService.currentInstance()!=null,"KeeBoard Pro running as the keyboard");
      shell("ime set com.android.inputmethod.latin/.LatinIME");
-     until=SystemClock.uptimeMillis()+30000;while(st.words().contains("SwitchWord")&&SystemClock.uptimeMillis()<until)SystemClock.sleep(300);
+     until=SystemClock.uptimeMillis()+30000;while((st.words().contains("SwitchWord")||!"Keyboard switched".equals(state.getString("last_burn_reason","")))&&SystemClock.uptimeMillis()<until)SystemClock.sleep(300);// the reason is written last, once the burn has finished
      check(!st.words().contains("SwitchWord")&&"Keyboard switched".equals(state.getString("last_burn_reason","")),"Switching to another keyboard burns straight away");
      prefs.put("burn_switch",false);shell("ime set com.jonjackson.keeboardpro/.KeeBoardService");a.finish();break;
     case "prepare_update":{
@@ -50,6 +50,7 @@ public final class LifecycleChecks extends Instrumentation {
     case "verify_update":{
      report.append("Now running ").append(c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName).append('\n');check(st.error().isEmpty(),"Private data opens after the update");check(st.words().contains("UpdatedWord")&&st.words().contains("O'Neill"),"Personal words kept");check("1 Test Street".equals(st.array("shortcuts").getJSONObject(0).getString("text")),"Text shortcut kept");check(st.array("emoji_recent").toString().contains("🔥")&&st.array("emoji_favourites").toString().contains("😀"),"Recent and favourite emojis kept");
      String clips=new ClipboardVault(c).items().toString();check(clips.contains("kept clip")&&clips.contains("pinned clip"),"Clipboard and pinned items kept");check(prefs.n("height")==300&&prefs.s("appearance").equals("light")&&prefs.s("language").equals("en_US")&&prefs.b("private_clipboard")&&prefs.b("burn_panic"),"Settings kept");check(BurnManager.repeatDue(c)==state.getLong("prepared_due",-1),"Repeating burn keeps its time");check(LockManager.enabled(c)&&LockManager.check(c,"0000")==LockManager.Result.WRONG&&LockManager.check(c,"1357")==LockManager.Result.OK,"The same PIN still works");
+     check(!prefs.b("learn_words")&&st.learned().isEmpty(),"Learned words is off after the update, with nothing learned");check(prefs.b("emoji_suggestions"),"Emoji suggestions are on after the update");
      LockManager.remove(c);prefs.p.edit().clear().commit();st.reset();break;}
     case "screens":{
      LockManager.setPin(c,"2468");shell("ime set com.jonjackson.keeboardpro/.KeeBoardService");
