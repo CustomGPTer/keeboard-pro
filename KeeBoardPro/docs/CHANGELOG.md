@@ -1,5 +1,28 @@
 # KeeBoard Pro changes
 
+## 1.2.0 — 28 December 2026
+
+Better typing, worked out from a recording of real typing. No new permissions, still no internet access.
+
+Corrections
+- A slip off the last s is put right. "Ladderd" becomes "ladders"; it used to lose the s and become "ladder".
+- Missing apostrophes are put back when there is only one sensible reading: thats, theres, hes, shes, whats, im, cant, wont, youre and others. "Its", "lets", "well" and "ill" are words of their own, so their apostrophe is only suggested.
+- 259 site and trade words added, such as scaffolder, formwork, penstock, telehandler, LOLER and COSHH.
+
+Suggestions
+- Type a word and its plural is offered beside it: pump, pumps.
+- Swear words are never suggested. If you type one, it is left as it is.
+- The UK dictionary offers licence, grey and tyre instead of the American forms.
+- Better next words after the commonest words and after a number.
+
+Learn my aim (on, with a switch in Corrections and suggestions)
+- The edges between letters move to where your thumbs land, up to a quarter of a key. In the recording it halved the missed letters.
+- It keeps two averages and a count for each key on this phone, never what you type. It learns nothing in password, private, email or web boxes, or in Incognito. "Forget my aim" starts again. Burning Personal words clears it too.
+- A tap in the narrow strip beside A or L now types that letter. It used to do nothing.
+
+Tidy spaces (on, with a switch in Corrections and suggestions)
+- A space typed just before . , ! or ? is taken out, and so is a second space straight after them. ".5" and ".com" keep their space.
+
 ## 1.1.0 — 24 December 2026
 
 Three new features. No new permissions, still no internet access.

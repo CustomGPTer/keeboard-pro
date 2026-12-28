@@ -1,0 +1,304 @@
+KeeBoard Pro 1.2.0 (versionCode 11): Android checks, 28 December 2026
+Android 10 emulator. The "navigation overlay" line is not applied by this emulator (same result in every earlier version).
+UpdateChecks: 1.1.0 with saved words, a shortcut, clips, emojis and settings, then this version installed over it: all kept.
+
+== AuditChecks
+PASS TR-01 A space before a full stop, comma or question mark is taken out
+PASS TR-02 A space that was meant stays: .5, .com and !=
+PASS TR-03 A second space after a full stop isn't added; a third press adds it; double space still makes a full stop
+PASS TR-04 Tidy spaces can be turned off, and leaves email boxes alone
+PASS TR-05 Missing apostrophes and a lost last s are put right, and backspace undoes it
+PASS TR-06 Every slip in the recording's part 4 is still put right
+PASS TR-07 Part 5: pump offers pumps, the middle word taps in five times, teh comes back
+PASS TR-08 Swear words are not offered and not changed; site words are known
+PASS TR-09 Aim: learns from taps that land right, then reads a tap past the edge as the key that was meant
+PASS TR-10 Aim: kept when the keyboard closes, only as numbers
+PASS TR-11 Aim: learns nothing in password, email or Incognito typing
+PASS TR-12 Aim: a word that was put back or gone back to isn't learned
+PASS TR-13 Aim: the switch turns it off and deletes it
+PASS TR-14 The strips beside A and L type those letters
+PASS TR-15 Burning personal words clears the learned aim
+PASS KP-01 Two overlapping key presses both type (first finger up first)
+PASS KP-01 Two overlapping key presses both type (second finger up first)
+PASS KP-01 Shift held with one thumb while the other types
+PASS KP-03 No stray space at the start of a new line after using a suggestion
+PASS KP-03 No stray space inside a word fixed after using a suggestion
+PASS KP-03 No stray space after something pasted or an emoji
+PASS KP-04 Space after a suggestion doesn't become a full stop
+PASS KP-04 Double-tapping space still types a full stop
+PASS KP-04 Auto-space after punctuation: the user's own space isn't doubled and … stays together
+PASS KP-05 Arrow keys step over a whole emoji
+PASS KP-06 A suggestion tapped inside a word replaces the whole word
+PASS KP-07 A next word after a comma gets its space
+PASS KP-08 Symbols page and panels stay when the app refreshes its text box
+PASS KP-08 A different kind of box still resets the keyboard
+PASS KP-09 No capital in a box that doesn't ask for one
+PASS KP-09 No capital in a web email box
+PASS KP-09 Every word capitalised in a name box, every letter in a postcode box
+PASS KP-09 Sentence capitals still work in a message box
+PASS KP-10 Caps Lock applies to suggestions
+PASS KP-11 An opening quote mark survives a suggestion
+PASS KP-12 Swipe alternatives go once the cursor moves to another word
+PASS KP-02 Real names and words aren't auto-corrected
+PASS KP-13 Private data over 4 MB can be opened again
+PASS KP-14 Saving works again after one failed save
+PASS KP-15 Restoring a backup works when the saved data can't be opened
+PASS KP-16 An empty backup isn't written when the saved data can't be opened
+PASS KP-17 Private data survives being killed while the key changes
+PASS KP-18 A burn destroys the data even when the phone's storage is full
+PASS KP-19 A copy made while another item expires isn't lost
+PASS KP-20 Every part of a multi-part copy is kept
+MEASURE extract 100 ms
+PASS KP-21 A long unbroken copy doesn't freeze the clipboard
+PASS KP-22 One copied picture is saved once
+PASS KP-23 A half-copied sticker is repaired
+PASS KP-24 Typing counts as using the keyboard, so inactivity can't burn mid-message
+PASS KP-41 Turning on the inactivity burn counts from now, not from the last time the keyboard was open
+PASS KP-25 A clock change doesn't skip an overdue daily burn
+PASS KP-49 Moving the phone's clock back doesn't put burns off
+PASS KP-51 A burn timer is marked as done only after its burn has finished
+MEASURE Back middle 142 title middle 141 px
+PASS KP-52 The settings title is level with its Back arrow
+PASS KP-26 Changing the clipboard timer leaves the repeating burn's next run alone
+PASS KP-27 Ticking only pictures burns copied pictures too, as its label says
+PASS KP-28 Changing the phone's clock doesn't skip the wrong-PIN wait
+PASS KP-29 Fingerprint isn't offered when the phone has none set up
+MEASURE light suggestion contrast 5.68
+PASS KP-30 Light theme: words in the suggestion bar are readable
+PASS KP-31 The chosen emoji group is highlighted, and works after a search
+PASS KP-32 Emojis fit their cells in the narrow layouts
+PASS KP-33 A pop-up on the top row stays inside the keyboard
+PASS KP-50 A screen reader is told which key the finger is on, and can focus it
+PASS KP-34 Adding a word reports when it can't be added
+PASS KP-35 A photo background is the right way up
+PASS KP-36 A square photo background isn't squashed
+PASS KP-37 Turning the phone keeps the open settings page
+PASS KP-38 Dark settings: hints in text boxes are readable
+PASS KP-39 Cancelling the PIN leaves one Back press to close settings
+NOTE KP-42 needs Android 15
+PASS KP-42 Android 15+: the clock and battery are readable on the light settings page
+PASS KP-43 Android 15+: the keyboard doesn't cover the end of a settings page
+NOTE KP-44 tapped DENY
+NOTE KP-44 tapped DENY & DON’T ASK AGAIN
+PASS KP-44 A refused microphone leads to the app's own settings
+PASS KP-45 No crash when the phone's Files app is switched off
+PASS KP-46 Landscape: the Layout panel changes the landscape height and scrolls
+PASS KP-53 Largest system text: the settings Back arrow and titles aren't cut off
+PASS KP-54 Emojis in the panel are shown at full strength, not faded
+PASS KP-47 Largest system text: suggestions and buttons aren't cut off
+PASS KP-48 Settings lock again when a file picker is left open
+PASS KP-40 Help matches the app
+PASS LW-01 Nothing is learned until Learned words is turned on
+PASS LW-02 A word typed 3 times is learned, suggested and no longer marked as unknown
+PASS LW-03 A name keeps its capital, and the start of a sentence doesn't make one
+PASS LW-04 Nothing is counted in password, email, web, private or Incognito typing
+PASS LW-05 A word that is changed, part of an address, or an obvious slip isn't counted
+PASS LW-06 Turning it off drops the counts and keeps learned words; removing one works, and it can be blocked
+PASS LW-07 Burning personal words takes learned words, counts and the blocked list, and nothing typed before it is counted after
+PASS LW-08 Backup carries learned words, and older backups still restore
+PASS LW-09 The list is behind the PIN when the lock is on
+PASS ES-01 Typing pizza offers one, a tap adds it after the word, and typing on puts a space in
+PASS ES-02 After a space or a phrase it is still there, and hold swaps the words for it
+PASS ES-03 Not in password, email, web or Incognito boxes, inside a word, or when switched off
+PASS ES-04 The bar keeps its height and everything in it fits, in the narrow layouts too
+PASS CP-01 Theme shows colours by name with a dot, not a code
+PASS CP-02 The picker changes the colour by touch, shows it, and saves it
+PASS CP-03 Ready-made colours, a typed code, the warning, Reset and Cancel
+PASS CP-04 Works with arrow keys and screen reader steps, and fits sideways
+AUDIT PASSED 96 FAILED 0
+
+== RuntimeChecks
+PASS APK has no internet permission
+PASS Only microphone, vibration, start-up notice and fingerprint permissions
+PASS Glide disabled by default
+PASS Auto-correct on by default
+PASS Clipboard history opt-in
+PASS UK English default
+PASS Invalid theme setting rejected without changing height
+PASS Full bundled UK lexicon and the site words load on Android
+PASS Explicit personal dictionary write
+PASS Private dictionary encrypted at rest
+PASS Letters, automatic sentence capitalisation and space through real InputConnection
+PASS Backspace through InputConnection
+PASS Double-space punctuation
+PASS UK symbol layer and return to letters
+PASS Double-shift caps lock
+PASS Joined emoji insertion
+PASS Joined emoji removed as a complete grapheme
+PASS 3,963 emoji catalog loads
+PASS Clipboard opt-in panel opens
+PASS Clipboard text history opt-in
+PASS Sensitive clipboard flag respected
+PASS Password field recognised
+PASS Password field shows no suggestions
+PASS Private field does not enable clipboard
+PASS Version 1.2.0, versionCode 11
+PASS Typing 'that sho' offers should
+PASS Typo 'tyoing' offers typing
+PASS Next word after 'thank' offers you
+PASS Auto-correct csn -> can on space: We can 
+PASS Lone i becomes I: Yes I 
+PASS Torus theme preset
+PASS Torus Pro theme included in Pro
+PASS Navigation strip painted in the keyboard background
+PASS Package com.jonjackson.keeboardpro (installs beside KeeBoard)
+PASS Torus tag on the launcher activity
+PASS Suggestions keep proper capitals (London)
+PASS Missing apostrophe offered as I'm
+PASS Auto-correction still works in ordinary text
+PASS Backspace straight after undoes the correction
+PASS Undone word is left alone
+PASS Real words are not changed
+PASS Unclear misspellings are left alone
+PASS No auto-correction or double-space full stop in web addresses
+PASS Phone fields open the phone pad
+PASS Phone pad types + * and #
+PASS Backspace in an empty field is safe
+PASS Floating position: 0% is the left edge, 100% the right
+PASS About says Developed by Jonathan Jackson
+PASS About shows the installed version
+PASS Back returns to the previous settings page
+PASS Back from a page returns to the settings home
+PASS Settings page opens: languages
+PASS Settings page opens: preferences
+PASS Settings page opens: theme
+PASS Settings page opens: corrections
+PASS Settings page opens: glide
+PASS Settings page opens: voice
+PASS Settings page opens: media
+PASS Settings page opens: clipboard
+PASS Settings page opens: dictionary
+PASS Settings page opens: privacy
+PASS Settings page opens: burn
+PASS Settings page opens: backup
+PASS Settings page opens: about
+PASS Settings page opens: licences
+PASS Settings page opens: help
+PASS 60 original offline media items bundled
+PASS Private clipboard off by default
+PASS Grace time off by default, 10 seconds when turned on
+PASS Clipboard items expire after 1 hour by default
+PASS Burn ticks: clipboard and personal data on, settings off
+PASS Inactivity and repeating burns off by default
+PASS Panic, restart, keyboard-switch and wrong-PIN burns all off by default
+PASS Lock off by default
+PASS Timer defaults: 24 hours inactivity, daily at 03:00
+PASS Start-up receiver registered for burn timers
+PASS Private clipboard keeps the copy in the encrypted vault
+PASS Private clipboard wipes Android's clipboard straight away
+PASS Private copy encrypted at rest
+PASS Private clipboard captures while the keyboard is hidden
+PASS Private clipboard wipes while the keyboard is hidden
+PASS Tools › Paste types the newest private item
+PASS Private clipboard pastes into a password field
+PASS Clipboard panel opens in a password field with private clipboard on
+PASS Copy over 20,000 characters is left on Android's clipboard, not lost
+PASS Too-big copy is remembered so the message isn't repeated
+PASS Grace time leaves the copy on Android's clipboard briefly
+PASS Grace time ends with Android's clipboard wiped
+PASS Grace copy saved in the vault
+PASS Sensitive copy held in memory
+PASS Sensitive copy never written to storage
+PASS Sensitive copy wiped from Android's clipboard
+PASS Sensitive copy is masked in the clipboard panel
+PASS With private clipboard off, Android's clipboard is left alone
+PASS Expired unpinned clip removed, pinned clip kept
+PASS Expiry destroys the old encryption key
+PASS Old key deleted from Android Keystore
+PASS Burn destroys personal words, shortcuts and emoji history
+PASS Burn destroys every clip, pinned and in memory
+PASS Burn destroys imported pictures
+PASS Settings kept when not ticked
+PASS Burn destroys the encryption key
+PASS Last burn recorded
+PASS Ticked settings burn resets keyboard settings
+PASS Settings burn keeps the burn settings themselves
+PASS Inactivity burn when the keyboard isn't used for the set time
+PASS Inactivity timer sets an alarm
+PASS Repeating burn when due
+PASS Next repeating burn scheduled
+PASS PIN lock turns on
+PASS Wrong PIN refused
+PASS Right PIN accepted
+PASS PIN not stored as plain text
+PASS Locked clipboard opens the PIN pad, not the items
+PASS 5 wrong PINs make you wait (burn option off)
+PASS 5 wrong PINs burn when that option is on
+PASS Forgot PIN burns personal data and removes the lock
+PASS Panic flame appears on the toolbar when turned on
+PASS No panic flame when turned off
+PASS Imported settings are range-checked and can't switch the lock on
+PASS Bundled voice model unpacks without downloads
+PASS Native offline speech engine loads and processes audio
+PASS Autofill rule: chat box is not a form field
+PASS Autofill rule: a message box never counts from its wording
+PASS Autofill rule: search box is not a form field
+PASS Autofill rule: shipping does not count as PIN
+PASS Autofill rule: Username box
+PASS Autofill rule: PIN box
+PASS Autofill rule: email box
+PASS Autofill rule: password box
+PASS Autofill rule: name box
+PASS Autofill rule: address box
+PASS Autofill rule: phone box
+PASS Autofill offers default to Form fields only
+PASS Strip off: no suggestion bar
+PASS Strip off: autofill chip shown in the toolbar row
+PASS Strip off: toolbar row keeps its height with chips (121 px)
+PASS Strip off: cross to hide offers
+PASS Cross hides offers and brings the tools back
+PASS Off: offers never shown
+PASS Strip on: chip shown in the suggestion bar in an email box
+PASS Form fields only: no offers in a message box
+PASS Everywhere: offers shown in a message box
+TOTAL PASSED: 143
+
+== NativeChecks
+PASS Bundled emoji font loads and renders smile glyph on Android 10
+PASS Bundled font supports joined family glyph
+PASS Both English dictionaries load on Android
+PASS Bundled speech model prepares locally without downloads
+PASS Native offline engine processes audio and returns a recognition result
+TOTAL PASSED: 5
+
+== NavigationChecks
+PASS Actual KeeBoard input connection available
+PASS Empty suggestion bar stays in place
+MEASURE first layout settled after 0 ms
+PASS Idle keyboard is suggestion bar, toolbar and keys (root=802 bar=89 toolbar=121 keys=592)
+PASS normal: actual system insets delivered
+PASS normal: bottom content is above navigation
+PASS normal: side controls do not overlap content
+PASS normal: frame wraps content with no extra top band
+MEASURE normal navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+PASS Suggestions still appear for typed words
+PASS Keyboard height unchanged after suggestions come and go
+PASS navigation overlay: actual system insets delivered
+FAIL navigation overlay: bottom content is above navigation
+NOTE navigation overlay not applied by this emulator (same result with 0.1.0-beta2): navigation overlay: bottom content is above navigation
+PASS left: actual system insets delivered
+PASS left: bottom content is above navigation
+PASS left: side controls do not overlap content
+PASS left: frame wraps content with no extra top band
+MEASURE left navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+PASS right: actual system insets delivered
+PASS right: bottom content is above navigation
+PASS right: side controls do not overlap content
+PASS right: frame wraps content with no extra top band
+MEASURE right navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+PASS split: actual system insets delivered
+PASS split: bottom content is above navigation
+PASS split: side controls do not overlap content
+PASS split: frame wraps content with no extra top band
+MEASURE split navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+PASS floating: actual system insets delivered
+PASS floating: bottom content is above navigation
+PASS floating: side controls do not overlap content
+PASS floating: frame wraps content with no extra top band
+MEASURE floating navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+PASS emoji panel: actual system insets delivered
+PASS emoji panel: bottom content is above navigation
+PASS emoji panel: side controls do not overlap content
+PASS emoji panel: frame wraps content with no extra top band
+MEASURE emoji panel navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
+TOTAL PASSED: 29

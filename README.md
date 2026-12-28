@@ -59,6 +59,8 @@ KeeBoard Pro is everything in KeeBoard, plus three things for people who want th
 
 ### Typing extras
 
+- **Learns your aim:** the edges between letters move to where your thumbs land. It keeps averages for each key on the phone, never what you type, and has a switch.
+- **Tidy spaces:** a space typed before a full stop or comma is taken out, and so is a second space after one.
 - **Learned words:** optional, and off until you turn it on. A word the dictionary doesn't know is learned after you type it 3 times. It stays encrypted on the phone, and you can remove it or burn it.
 - **Emoji suggestions:** type pizza or happy birthday and the emoji shows in the suggestion bar.
 - **Colour picker:** pick your own keyboard colours with a live preview, and a warning if the letters would be hard to read.

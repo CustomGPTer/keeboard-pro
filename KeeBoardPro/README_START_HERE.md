@@ -1,6 +1,6 @@
-# KeeBoard Pro 1.1.0
+# KeeBoard Pro 1.2.0
 
-Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 10; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
+Offline Android keyboard developed by Jonathan Jackson. KeeBoard Pro is KeeBoard 1.0.0 plus a private clipboard, burn timers and an optional PIN/fingerprint lock. Package: com.jonjackson.keeboardpro; versionCode: 11; Android 10+. It is a separate app from KeeBoard (different package and signing key), so both can be installed.
 
 Read docs/KeeBoardPro_Install_and_Recovery_Guide.md for installation, features, privacy, practical limits and rebuilding. Exact checks are in docs/VALIDATION_SUMMARY.md and the test reports beside it. Changes are in docs/CHANGELOG.md.
 

@@ -20,13 +20,15 @@ public final class Prefs {
     public void applyPreset(String[] t){p.edit().putString("appearance",t[1]).putString("background",t[2]).putString("key_colour",t[3]).putString("text_colour",t[4]).putString("accent",t[5]).apply();}
     public final SharedPreferences p;
     public Prefs(Context c){p=c.getSharedPreferences("keeboard",Context.MODE_PRIVATE);}
+    /** Learned aim: two averages and a count per letter for each layout. Never exported, backed up or mixed with the settings. */
+    public static SharedPreferences aim(Context c){return c.getSharedPreferences("aim",Context.MODE_PRIVATE);}
     public boolean b(String k){return p.getBoolean(k,DEFAULT_ON.contains(k));}
     public int n(String k){return p.getInt(k,defaultInt(k));}
     public String s(String k){return p.getString(k,defaultString(k));}
     public void put(String k,boolean v){p.edit().putBoolean(k,v).apply();}
     public void put(String k,int v){p.edit().putInt(k,v).apply();}
     public void put(String k,String v){p.edit().putString(k,v).apply();}
-    public static final Set<String> DEFAULT_ON=new HashSet<>(Arrays.asList("autocorrect","number_row","emoji_key","comma_key","period_key","auto_caps","spellcheck","suggestions","word_suggestions","next_words","emoji_suggestions","double_space","apostrophe_switch","haptic","popup","voice","clipboard_extract","grammar","space_cursor","delete_swipe","burn_clipboard","burn_words","burn_shortcuts","burn_emoji","burn_media","clip_expiry_on","lock_fingerprint"));
+    public static final Set<String> DEFAULT_ON=new HashSet<>(Arrays.asList("autocorrect","number_row","emoji_key","comma_key","period_key","auto_caps","spellcheck","suggestions","word_suggestions","next_words","emoji_suggestions","double_space","tidy_spaces","learn_aim","apostrophe_switch","haptic","popup","voice","clipboard_extract","grammar","space_cursor","delete_swipe","burn_clipboard","burn_words","burn_shortcuts","burn_emoji","burn_media","clip_expiry_on","lock_fingerprint"));
     public static int defaultInt(String k){switch(k){case "height":return 265;case "key_height":return 85;case "landscape_height":return 205;case "font_size":return 23;case "emoji_size":return 29;case "longpress":return 300;case "haptic_strength":return 16;case "clipboard_expiry":return 60;case "inactivity_minutes":return 1440;case "repeat_minutes":return 1440;case "repeat_time":return 180;case "private_grace_seconds":return 10;case "key_spacing":return 4;case "floating_width":return 82;case "float_offset":return 40;case "glide_sensitivity":return 50;case "font":return 0;default:return 0;}}
     public static String defaultString(String k){switch(k){case "language":return "en_GB";case "autofill":return "forms";case "repeat_mode":return "daily";case "appearance":return "dark";case "settings_theme":return "system";case "layout":return "standard";case "accent":return "#A8C7FA";case "background":return "#202124";case "key_colour":return "#37383A";case "text_colour":return "#E5E5E5";case "symbols":return "£ € $ ° @ # & % + = / ( ) [ ] { } < > _ - : ; ! ? \\ | ~ ^ * • … ✓ ✗ → ← ↑ ↓ × ÷ ± ≈ ≠ ≤ ≥ © ® ™";default:return "";}}
     public JSONObject exportSettings()throws JSONException{JSONObject j=new JSONObject();for(Map.Entry<String,?> e:p.getAll().entrySet())if(!e.getKey().startsWith("temp_"))j.put(e.getKey(),e.getValue());return j;}

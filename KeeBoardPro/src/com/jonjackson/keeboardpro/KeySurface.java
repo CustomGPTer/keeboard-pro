@@ -82,7 +82,21 @@ public final class KeySurface extends View {
   paint.setStyle(Paint.Style.FILL);c.restore();return true;
  }
  private static int blend(int a,int b,float f){return Color.rgb((int)(Color.red(a)*(1-f)+Color.red(b)*f),(int)(Color.green(a)*(1-f)+Color.green(b)*f),(int)(Color.blue(a)*(1-f)+Color.blue(b)*f));}
- private Key at(float x,float y){for(Key k:keys)if(k.bounds.contains(x,y))return k;return null;}
+ private Key at(float x,float y){for(Key k:keys)if(k.bounds.contains(x,y))return k;
+  // The strips beside A and L belong to those keys.
+  if(mode==0&&y>=0&&y<getHeight())for(Key k:keys)if(k.value.equals(x<getWidth()/2f?"a":"l")&&y>=k.bounds.top&&y<k.bounds.bottom)return k;return null;}
+ /** Learned aim, or null when it is off. It only moves the edges between letters. */
+ private AimLearner aim;private AimLearner.Tap tap;
+ public void aim(AimLearner a){aim=a;}
+ /** Where the letter just sent was tapped, once; null when it didn't come from a plain tap. */
+ public AimLearner.Tap takeTap(){AimLearner.Tap t=tap;tap=null;return t;}
+ /** The key a finger means: the one under it or, between letters, the one the learned aim points to. */
+ private Key meant(float x,float y){
+  Key k=at(x,y);if(aim==null||mode!=0||!isLetter(k))return k;float[] u=units(k,x,y);char c=aim.pick(u[0],u[1],k.value.charAt(0));if(c==k.value.charAt(0))return k;
+  for(Key o:keys)if(o.value.length()==1&&o.value.charAt(0)==c)return o;return k;
+ }
+ /** A place on the letter layout in keys, measured from the key under it, so every keyboard size reads the same. */
+ private static float[] units(Key k,float x,float y){float[] m=LanguageEngine.coord(k.value.charAt(0));return new float[]{m[0]+(x-k.bounds.centerX())/k.bounds.width(),m[1]+(y-k.bounds.centerY())/k.bounds.height()};}
  private final Runnable repeatDelete=new Runnable(){public void run(){if(down!=null&&down.value.equals("BACK")&&!gestureConsumed){repeat=true;listener.key("BACK");handler.postDelayed(this,55);}}};
  private void haptic(){if(prefs.b("haptic")){android.os.Vibrator v=(android.os.Vibrator)getContext().getSystemService(Context.VIBRATOR_SERVICE);if(v!=null&&v.hasVibrator())v.vibrate(VibrationEffect.createOneShot(prefs.n("haptic_strength"),VibrationEffect.DEFAULT_AMPLITUDE));}if(prefs.b("sound"))playSoundEffect(SoundEffectConstants.CLICK);}
  /** The finger whose key is being pressed, or -1. */
@@ -99,7 +113,7 @@ public final class KeySurface extends View {
   }return true;
  }
  private void press(int id,float x,float y){
-  pointer=id;down=active=at(x,y);if(down==null)return;downX=lastX=x;downY=y;longMode=moved=gliding=gestureConsumed=repeat=false;variantIndex=0;variants=new String[0];trace.clear();trail.reset();trail.moveTo(x,y);haptic();
+  pointer=id;down=active=meant(x,y);if(down==null)return;downX=lastX=x;downY=y;longMode=moved=gliding=gestureConsumed=repeat=false;variantIndex=0;variants=new String[0];trace.clear();trail.reset();trail.moveTo(x,y);haptic();
   if(isLetter(down))trace.add(normalized(x,y));
   if(down.value.equals("BACK"))handler.postDelayed(repeatDelete,400);
   else handler.postDelayed(()->{if(down==null||moved)return;if(down.value.equals("SPACE")){gestureConsumed=true;listener.longSpace();return;}if(down.value.equals("SHIFT")){gestureConsumed=true;listener.key("CAPS");return;}variants=alternatives(down.value);if(variants.length>0){longMode=true;invalidate();}},prefs.n("longpress"));invalidate();
@@ -113,7 +127,7 @@ public final class KeySurface extends View {
   else if(moved)active=at(x,y);invalidate();
  }
  private void release(float x,float y){
-  handler.removeCallbacksAndMessages(null);pointer=-1;if(down!=null&&!gestureConsumed){if(longMode&&variants.length>0)listener.key(variants[variantIndex]);else if(gliding&&trace.size()>3)listener.glide(new ArrayList<>(trace));else if(!repeat){Key release=at(x,y);if(release!=null){String value=release.value;if(prefs.b("flick")&&isLetter(down)&&y-downY>20*density){String[] alt=alternatives(down.value);if(alt.length>0)value=alt[0];}listener.key(value);}}}
+  handler.removeCallbacksAndMessages(null);pointer=-1;if(down!=null&&!gestureConsumed){if(longMode&&variants.length>0)listener.key(variants[variantIndex]);else if(gliding&&trace.size()>3)listener.glide(new ArrayList<>(trace));else if(!repeat){Key release=meant(x,y);if(release!=null){String value=release.value;if(prefs.b("flick")&&isLetter(down)&&y-downY>20*density){String[] alt=alternatives(down.value);if(alt.length>0)value=alt[0];}Key under=at(x,y);tap=mode==0&&!moved&&isLetter(release)&&value.equals(release.value)&&isLetter(under)?new AimLearner.Tap(units(under,x,y)[0],units(under,x,y)[1],value.charAt(0)):null;listener.key(value);tap=null;}}}
   down=active=null;longMode=gliding=false;trace.clear();invalidate();
  }
  private boolean isLetter(Key k){return k!=null&&k.value.length()==1&&Character.isLetter(k.value.charAt(0));}

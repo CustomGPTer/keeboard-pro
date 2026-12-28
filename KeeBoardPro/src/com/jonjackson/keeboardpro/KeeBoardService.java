@@ -45,7 +45,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   getWindow().getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
   frame=new NavigationSafeFrame(this);frame.setGravity(Gravity.BOTTOM|Gravity.END);
   root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);frame.addView(root,new LinearLayout.LayoutParams(-1,-2));
-  surface=new KeySurface(this,this);root.setBackgroundColor(surface.backgroundColour());buildKeyboard();return frame;
+  surface=new KeySurface(this,this);saveAim();loadAim();root.setBackgroundColor(surface.backgroundColour());buildKeyboard();return frame;
  }
  @Override public void onCurrentInputMethodSubtypeChanged(InputMethodSubtype subtype){super.onCurrentInputMethodSubtypeChanged(subtype);if(subtype!=null&&prefs!=null){String tag=subtype.getLanguageTag();prefs.put("language",tag.contains("US")||subtype.getLocale().contains("US")?"en_US":"en_GB");loadLanguage();if(root!=null)buildKeyboard();}}
  /** What identifies a text box: another box, or the same one asking for something different, starts the keyboard afresh. */
@@ -53,16 +53,16 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  @Override public void onStartInput(EditorInfo info,boolean restarting){super.onStartInput(info,restarting);
   // Apps restart the box whenever they set its text themselves: stay on the symbols page or panel that is open.
   String now=fieldKey(info);sameField=restarting&&root!=null&&!closing&&isInputViewShown()&&now.equals(field);field=now;inlineSerial++;inlineViews.clear();if(sameField)return;countWord();
-  inputSerial++;voice.stop(true);mode=0;panel="keyboard";localField=null;lastInserted=lastDeleted="";glideCandidates=Collections.emptyList();autoSpace=false;correctionContext=rejectedContext=null;spaceTyped=false;
+  inputSerial++;voice.stop(true);mode=0;panel="keyboard";localField=null;lastInserted=lastDeleted="";glideCandidates=Collections.emptyList();autoSpace=false;correctionContext=rejectedContext=tidied=null;spaceTyped=false;saveAim();loadAim();
   int type=info.inputType;int cls=type&InputType.TYPE_MASK_CLASS;int variation=type&InputType.TYPE_MASK_VARIATION;
   secret=(cls==InputType.TYPE_CLASS_TEXT&&(variation==InputType.TYPE_TEXT_VARIATION_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))||(cls==InputType.TYPE_CLASS_NUMBER&&variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD);
   if(cls==InputType.TYPE_CLASS_PHONE)mode=4;else if(cls==InputType.TYPE_CLASS_NUMBER||cls==InputType.TYPE_CLASS_DATETIME)mode=3;
   upper=false;locked=false;loadLanguage();if(root!=null)buildKeyboard();
  }
  @Override public void onStartInputView(EditorInfo info,boolean restarting){super.onStartInputView(info,restarting);closing=false;BurnManager.check(this);BurnManager.used(this);if(language!=null)language.setPersonal(store.allWords());if(sameField){sameField=false;if(panel.equals("keyboard")){updateCase();refreshSuggestions();}return;}surface.reload();buildKeyboard();registerClipboard();catchUp();if(!privateMode())clipboard.items();if(LockManager.consumeGrant()){LockManager.unlockKeyboard();clipboardPanel();}}
- @Override public void onFinishInputView(boolean finishing){countWord();closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();BurnManager.used(this);localField=null;super.onFinishInputView(finishing);}
+ @Override public void onFinishInputView(boolean finishing){saveAim();countWord();closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();BurnManager.used(this);localField=null;super.onFinishInputView(finishing);}
  @Override public void onFinishInput(){countWord();voice.stop(true);inputSerial++;super.onFinishInput();}
- @Override public void onWindowHidden(){closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();super.onWindowHidden();}
+ @Override public void onWindowHidden(){saveAim();closing=true;inputSerial++;voice.stop(true);unregisterUnlessPrivate();LockManager.relockKeyboard();super.onWindowHidden();}
  @Override public void onDestroy(){destroyed=true;unregisterClipboard();if(!BurnManager.selected(this)){if(prefs.b("burn_switch"))BurnManager.burn(this,"Keyboard switched");BurnManager.state(this).edit().putBoolean("ime_selected",false).commit();}else if(prefs.b("burn_switch"))BurnManager.checkSoon(this);voice.close();worker.shutdownNow();if(surface!=null)surface.dispose();current.clear();super.onDestroy();}
  @Override public void onUpdateSelection(int oldStart,int oldEnd,int newStart,int newEnd,int composingStart,int composingEnd){super.onUpdateSelection(oldStart,oldEnd,newStart,newEnd,composingStart,composingEnd);if(surface!=null&&localField==null&&panel.equals("keyboard")){updateCase();refreshSuggestions();}}
  @Override public boolean onEvaluateFullscreenMode(){return false;}
@@ -88,7 +88,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  }
  private void wipeIf(long stamp){try{ClipData now=manager.getPrimaryClip();if(now!=null&&now.getDescription().getTimestamp()==stamp)manager.clearPrimaryClip();}catch(Exception ignored){}}
  /** A burn just ran: rebuild from what is left. */
- public void afterBurn(){if(destroyed)return;ui.post(()->{if(destroyed)return;pendingWord=null;if(language!=null)language.setPersonal(store.allWords());if(root!=null&&surface!=null){surface.reload();if(panel.equals("Clipboard"))clipboardPanel();else buildKeyboard();}});}
+ public void afterBurn(){if(destroyed)return;ui.post(()->{if(destroyed)return;loadAim();pendingWord=null;if(language!=null)language.setPersonal(store.allWords());if(root!=null&&surface!=null){surface.reload();if(panel.equals("Clipboard"))clipboardPanel();else buildKeyboard();}});}
  private void unregisterClipboard(){if(clipboardListening){manager.removePrimaryClipChangedListener(clipListener);clipboardListening=false;}}
  /** Ordinary text: not an email address, web address or a field that asks for no suggestions. */
  private boolean plainText(){EditorInfo info=getCurrentInputEditorInfo();if(info==null)return true;int t=info.inputType;if((t&InputType.TYPE_MASK_CLASS)!=InputType.TYPE_CLASS_TEXT)return false;int v=t&InputType.TYPE_MASK_VARIATION;return v!=InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS&&v!=InputType.TYPE_TEXT_VARIATION_URI&&(t&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;}
@@ -150,7 +150,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  /** True while the cursor is still right after what a suggestion, swipe or auto-space put in. */
  private boolean justInserted(){return autoSpace&&!lastInserted.isEmpty()&&before(lastInserted.length()).toString().equals(lastInserted);}
  @Override public void key(String value){
-  noteUse();if(!value.equals("SPACE"))spaceTyped=false;
+  noteUse();final boolean afterSpace=spaceTyped;final String tidy=tidied;tidied=null;AimLearner.Tap tap=surface==null?null:surface.takeTap();if(!value.equals("SPACE"))spaceTyped=false;
   if(!value.equals("BACK")&&!value.equals("SHIFT")&&!value.equals("CAPS"))correctionContext=null;
   InputConnection ic=getCurrentInputConnection();switch(value){
    case "SHIFT":long now=SystemClock.uptimeMillis();if(now-lastShift<350){locked=!locked;upper=locked;}else{locked=false;upper=!upper;}lastShift=now;surface.state(mode,upper,locked,actionLabel(),secret);return;
@@ -161,15 +161,19 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
    case "EMOJI":if(localField!=null)localField.clearFocus();emojiPanel("Recent");return;
    case "BACK":delete();return;
    case "SPACE":space();return;
-   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){wordDone(null,false);EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){autoSpace=false;countWord();ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");autoSpace=false;}updateCase();return;
+   case "ENTER":if(localField!=null){localField.clearFocus();detachSurface();return;}if(ic!=null){aimWord(LanguageEngine.trailingWord(before(100).toString()),null);wordDone(null,false);EditorInfo info=getCurrentInputEditorInfo();int act=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions&EditorInfo.IME_MASK_ACTION;if(info!=null&&(info.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&act!=EditorInfo.IME_ACTION_NONE&&act!=EditorInfo.IME_ACTION_UNSPECIFIED){autoSpace=false;countWord();ic.performEditorAction(act);if(act==EditorInfo.IME_ACTION_DONE)requestHideSelf(0);}else commit("\n");autoSpace=false;}updateCase();return;
   }
   // More typed straight onto a finished word (john.smith, a word gone back to): it wasn't a word of its own.
   if(pendingWord!=null&&localField==null&&!".,!?;:)\"”".contains(value)&&before(pendingWord.length()+4).toString().replaceAll("[.,!?;:)\"”]+$","").endsWith(pendingWord))pendingWord=null;
-  if(value.length()==1&&Character.isLetter(value.charAt(0))){if(localField==null&&justInserted()&&!lastInserted.endsWith(" "))commit(" ");autoSpace=false;if(upper||locked)value=value.toUpperCase(Locale.ROOT);commit(value);if(!locked)upper=false;EditorInfo info=getCurrentInputEditorInfo();if(info!=null&&(info.inputType&InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)!=0)updateCase();else surface.state(mode,upper||locked,locked,actionLabel(),secret);}
+  // ".5", ".com" or "!=" after a space: the space was meant, so put it back.
+  if(tidy!=null&&localField==null&&ic!=null&&!".,!?;:)\"”'’".contains(value)&&before(40).toString().equals(tidy)){String mark=tidy.substring(tidy.length()-1);ic.beginBatchEdit();ic.deleteSurroundingText(1,0);commit(" "+mark);ic.endBatchEdit();}
+  if(value.length()==1&&Character.isLetter(value.charAt(0))){aimLetter(value,tap);if(localField==null&&justInserted()&&!lastInserted.endsWith(" "))commit(" ");autoSpace=false;if(upper||locked)value=value.toUpperCase(Locale.ROOT);commit(value);if(!locked)upper=false;EditorInfo info=getCurrentInputEditorInfo();if(info!=null&&(info.inputType&InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)!=0)updateCase();else surface.state(mode,upper||locked,locked,actionLabel(),secret);}
   else{
    if(".,!?;:)\"”".contains(value))wordDone(null,false);
    if(".,!?;:".contains(value)&&localField==null&&ic!=null&&justInserted()&&lastInserted.endsWith(" "))ic.deleteSurroundingText(1,0);
-   commit(value);autoSpace=false;if(prefs.b("apostrophe_switch")&&value.equals("'")&&mode!=0){mode=0;surface.state(mode,upper||locked,locked,actionLabel(),secret);}if(prefs.b("auto_space_punctuation")&&plainText()&&".,!?;:".contains(value)&&localField==null){commit(" ");autoSpace=true;}updateCase();
+   // "valves ." -> "valves.": a space typed just before the mark is taken out.
+   boolean took=false;if(".,!?".contains(value)&&localField==null&&ic!=null&&afterSpace&&!justInserted()&&prefs.b("tidy_spaces")&&plainText()){String b=before(3).toString();int n=b.length();if(n>1&&b.charAt(n-1)==' '&&(Character.isLetterOrDigit(b.charAt(n-2))||")\"”'’".indexOf(b.charAt(n-2))>=0)){ic.deleteSurroundingText(1,0);took=true;}}
+   aimWord(LanguageEngine.trailingWord(before(100).toString()),null);commit(value);if(took)tidied=before(40).toString();autoSpace=false;if(prefs.b("apostrophe_switch")&&value.equals("'")&&mode!=0){mode=0;surface.state(mode,upper||locked,locked,actionLabel(),secret);}if(prefs.b("auto_space_punctuation")&&plainText()&&".,!?;:".contains(value)&&localField==null){commit(" ");autoSpace=true;}updateCase();
   }
   ui.post(this::refreshSuggestions);
  }
@@ -178,8 +182,11 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   // A suggestion or auto-space already put this space in.
   if(justInserted()&&lastInserted.endsWith(" ")){autoSpace=false;spaceTyped=true;updateCase();return;}
   boolean second=spaceTyped;String before=before(100).toString(),word=LanguageEngine.trailingWord(before);
+  // A second space straight after a full stop or comma isn't needed. A third press still adds one.
+  if(second&&prefs.b("tidy_spaces")&&plainText()&&before.length()>1&&before.endsWith(" ")&&".,!?;:…".indexOf(before.charAt(before.length()-2))>=0){spaceTyped=autoSpace=false;updateCase();return;}
   String corrected=null;
-  if(prefs.b("autocorrect")&&plainText()&&!privateMode()&&language!=null&&!before.equals(rejectedContext)&&acceptableCase(before,word)){corrected=language.obviousCorrection(word,LanguageEngine.previousWord(before));if(corrected==null)corrected=pronounI(word);if(corrected!=null)replaceWord(corrected,false);}
+  if(prefs.b("autocorrect")&&plainText()&&!privateMode()&&language!=null&&!before.equals(rejectedContext)&&acceptableCase(before,word)){corrected=language.obviousCorrection(word,LanguageEngine.previousWord(before));if(corrected==null)corrected=pronounI(word);}
+  aimWord(word,corrected);if(corrected!=null)replaceWord(corrected,false);
   if(corrected==null)wordDone(before,before.equals(rejectedContext));else countWord();
   rejectedContext=null;
   if(second&&prefs.b("double_space")&&plainText()&&before.endsWith(" ")&&before.length()>1&&Character.isLetterOrDigit(before.charAt(before.length()-2))){ic.deleteSurroundingText(1,0);commit(". ");}else{commit(" ");spaceTyped=true;}autoSpace=false;updateCase();
@@ -217,9 +224,35 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   ic.beginBatchEdit();ic.deleteSurroundingText(fixed.length()+1,0);commit(correctionOriginal);ic.endBatchEdit();
   correctionContext=null;rejectedContext=before(100).toString();lastInserted="";autoSpace=false;updateCase();refreshSuggestions();return true;
  }
+ /** Text of the box up to a mark whose space was just taken out, so the space can go back if more follows straight on. */
+ private String tidied;
+ /** Learned aim for this layout, the taps of the word being typed, taps that were deleted, and a finished word waiting to be counted. */
+ private AimLearner aim;private String aimSlot="";private boolean aimChanged;private final List<AimLearner.Tap> taps=new ArrayList<>();private final Map<Integer,AimLearner.Tap> dropped=new HashMap<>();private List<AimLearner.Tap> aimReady;private String aimMeant;
+ private boolean aimLearns(){return aim!=null&&localField==null&&!privateMode()&&plainText();}
+ private void forgetTaps(){taps.clear();dropped.clear();aimReady=null;}
+ /** Reads the aim saved for this layout, or turns it off. Kept apart from the settings, on this phone only. */
+ public void loadAim(){
+  boolean land=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;aimSlot=prefs.s("layout")+(land?"_wide":"_tall");forgetTaps();aimChanged=false;
+  aim=prefs.b("learn_aim")&&!prefs.s("layout").equals("split")?AimLearner.load(Prefs.aim(this).getString(aimSlot,"")):null;if(surface!=null)surface.aim(aim);
+ }
+ private void saveAim(){if(aim!=null&&aimChanged)Prefs.aim(this).edit().putString(aimSlot,aim.save()).apply();aimChanged=false;forgetTaps();}
+ private void aimLetter(String value,AimLearner.Tap tap){
+  if(!aimLearns()){forgetTaps();return;}
+  if(aimReady!=null){aim.learnWord(aimReady,aimMeant);aimReady=null;aimChanged=true;}
+  char c=Character.toLowerCase(value.charAt(0));AimLearner.Tap missed=dropped.remove(taps.size());
+  // Deleted and typed again as the letter next door: the first tap was meant for this one.
+  if(missed!=null&&missed.c!=c&&tap!=null){aim.learn(missed,c);aimChanged=true;}
+  taps.add(tap==null?new AimLearner.Tap(-9,-9,'-'):tap);
+ }
+ private void aimBack(){aimReady=null;if(!taps.isEmpty()){AimLearner.Tap t=taps.remove(taps.size()-1);if(t.c!='-')dropped.put(taps.size(),t);}}
+ /** A word is finished: hold its taps with the word that was meant. They count once the next letter is typed, unless the word is changed first. */
+ private void aimWord(String typed,String corrected){
+  if(!aimLearns()||language==null||taps.isEmpty()){taps.clear();dropped.clear();return;}StringBuilder b=new StringBuilder();for(AimLearner.Tap t:taps)b.append(t.c);
+  String w=corrected!=null?corrected:language.contains(typed)?typed:null;aimReady=null;if(w!=null&&typed.toLowerCase(Locale.ROOT).equals(b.toString())){aimReady=new ArrayList<>(taps);aimMeant=w;}taps.clear();dropped.clear();
+ }
  private void delete(){
   if(localField!=null&&localField.hasFocus()){Editable e=localField.getText();int a=Math.max(0,localField.getSelectionStart()),b=Math.max(a,localField.getSelectionEnd());if(a!=b)e.delete(a,b);else if(a>0)e.delete(graphemeStart(e.toString(),a),a);return;}
-  InputConnection ic=getCurrentInputConnection();if(ic==null)return;if(undoCorrection(ic))return;CharSequence selected=ic.getSelectedText(0);if(selected!=null&&selected.length()>0){lastDeleted=selected.toString();ic.commitText("",1);}else{String s=before(128).toString();if(!s.isEmpty()){int start=graphemeStart(s,s.length());lastDeleted=s.substring(start);ic.deleteSurroundingText(s.length()-start,0);}else{lastDeleted="";sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}}
+  InputConnection ic=getCurrentInputConnection();if(ic==null)return;if(undoCorrection(ic)){forgetTaps();return;}aimBack();CharSequence selected=ic.getSelectedText(0);if(selected!=null&&selected.length()>0){lastDeleted=selected.toString();ic.commitText("",1);}else{String s=before(128).toString();if(!s.isEmpty()){int start=graphemeStart(s,s.length());lastDeleted=s.substring(start);ic.deleteSurroundingText(s.length()-start,0);}else{lastDeleted="";sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}}
   checkPending();lastInserted="";undoDeleted=true;autoSpace=false;updateCase();refreshSuggestions();
  }
  private static int graphemeStart(String text,int end){android.icu.text.BreakIterator b=android.icu.text.BreakIterator.getCharacterInstance(Locale.ROOT);b.setText(text);int n=b.preceding(end);return n<0?0:n;}
@@ -232,7 +265,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;ExtractedText e=ic.getExtractedText(new ExtractedTextRequest(),0);if(e!=null&&e.text!=null){int pos=step(e.text.toString(),e.selectionEnd,delta);ic.setSelection(e.startOffset+pos,e.startOffset+pos);}else for(int i=0;i<Math.min(Math.abs(delta),10);i++)sendDownUpKeyEvents(delta<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);refreshSuggestions();
  }
  @Override public void deleteGesture(){
-  if(localField!=null){delete();return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String b=before(256).toString();int end=b.length();while(end>0&&Character.isWhitespace(b.charAt(end-1)))end--;int start=end;while(start>0&&!Character.isWhitespace(b.charAt(start-1)))start--;lastDeleted=b.substring(start);lastInserted="";undoDeleted=true;ic.deleteSurroundingText(b.length()-start,0);checkPending();refreshSuggestions();
+  if(localField!=null){delete();return;}InputConnection ic=getCurrentInputConnection();if(ic==null)return;String b=before(256).toString();int end=b.length();while(end>0&&Character.isWhitespace(b.charAt(end-1)))end--;int start=end;while(start>0&&!Character.isWhitespace(b.charAt(start-1)))start--;forgetTaps();lastDeleted=b.substring(start);lastInserted="";undoDeleted=true;ic.deleteSurroundingText(b.length()-start,0);checkPending();refreshSuggestions();
  }
  @Override public void longSpace(){tools();}
  @Override public void glide(java.util.List<float[]> points){
@@ -242,7 +275,7 @@ public final class KeeBoardService extends InputMethodService implements KeySurf
  private void replaceWord(String word,boolean space){
   InputConnection ic=getCurrentInputConnection();if(ic==null)return;String old=LanguageEngine.trailingWord(before(100).toString());if(!old.isEmpty()&&Character.isUpperCase(old.charAt(0))&&!word.isEmpty())word=Character.toUpperCase(word.charAt(0))+word.substring(1);
   // A suggestion tapped with the cursor inside a word replaces all of it, and uses the space already there.
-  final boolean picked=space;int rest=0;if(space){CharSequence after=ic.getTextAfterCursor(41,0);int n=after==null?0:after.length();if(!old.isEmpty())while(rest<n&&(Character.isLetter(after.charAt(rest))||(rest+1<n&&(after.charAt(rest)=='\''||after.charAt(rest)=='’')&&Character.isLetter(after.charAt(rest+1)))))rest++;if(rest<n&&after.charAt(rest)==' ')space=false;}
+  if(space)aimWord(old,word.length()>old.length()&&word.toLowerCase(Locale.ROOT).startsWith(old.toLowerCase(Locale.ROOT))?old:word);final boolean picked=space;int rest=0;if(space){CharSequence after=ic.getTextAfterCursor(41,0);int n=after==null?0:after.length();if(!old.isEmpty())while(rest<n&&(Character.isLetter(after.charAt(rest))||(rest+1<n&&(after.charAt(rest)=='\''||after.charAt(rest)=='’')&&Character.isLetter(after.charAt(rest+1)))))rest++;if(rest<n&&after.charAt(rest)==' ')space=false;}
   ic.beginBatchEdit();ic.deleteSurroundingText(old.length(),rest);commit(word+(space?" ":""));ic.endBatchEdit();autoSpace=picked;refreshSuggestions();
  }
  /** Android 11+: ask autofill (Google, Samsung Pass) to send its offers here as chips instead of a floating bubble. Android draws each chip; KeeBoard never sees the details. */
