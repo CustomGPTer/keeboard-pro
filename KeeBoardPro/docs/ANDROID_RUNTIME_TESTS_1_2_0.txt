@@ -302,3 +302,7 @@ PASS emoji panel: side controls do not overlap content
 PASS emoji panel: frame wraps content with no extra top band
 MEASURE emoji panel navBottom=126 paddingBottom=0 rootHeight=802 frameHeight=802
 TOTAL PASSED: 29
+
+== 1.2.1 (same typing code; the wording and the reset changed)
+RuntimeChecks repeated: TOTAL PASSED: 143
+PASS TR-16 Reset all private data clears the learned aim, and the wording is right
