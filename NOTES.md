@@ -1,4 +1,4 @@
-KeeBoard Pro 1.2.0
+KeeBoard Pro 1.2.1
 
 Better typing, worked out from a recording of real typing. No new permissions, and still no internet access. It installs over your current version and keeps everything.
 
@@ -10,6 +10,7 @@ Better typing, worked out from a recording of real typing. No new permissions, a
 - **259 site and trade words** such as scaffolder, formwork, penstock, telehandler, LOLER and COSHH.
 - **Suggestions** leave out swear words, offer British spellings such as licence, and pick better next words.
 - **The strips beside A and L** now type those letters.
+- **Reset all private data** clears the learned aim too, and Settings says exactly what is learned. (The version before, published an hour earlier, missed both.)
 
 Burning Personal words clears the learned aim too.
 
