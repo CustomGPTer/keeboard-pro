@@ -26,7 +26,7 @@ public final class EngineTests {
   for(String w:new String[]{"hello","colour","the","keyboard"})check(oc.obviousCorrection(w)==null,"Real word left alone: "+w);
   for(String w:new String[]{"wierd","wich","dosent","ab","qzxv","dont1","e-mail","noone","alot"})check(oc.obviousCorrection(w)==null,"Unclear or not letters, left alone: "+w);
   oc.setPersonal(Arrays.asList("Torus"));check(oc.obviousCorrection("torus")==null,"Personal word left alone");
-  // 1.0.3 / Pro 1.0.5: word frequencies and next-word pairs, typo-tolerant suggestions (from Jon's typing video of 17 Dec 2026).
+  // 1.0.3 / Pro 1.0.5: word frequencies and next-word pairs, typo-tolerant suggestions.
   LanguageEngine m=new LanguageEngine();m.load(new FileReader(args[0]+"/assets/en_GB.txt"));m.loadCase(new FileReader(args[0]+"/assets/en_GB_case.txt"));
   m.loadModel(new FileReader(args[0]+"/assets/en_freq.txt"),new FileReader(args[0]+"/assets/en_next.txt"));check(m.hasModel(),"Frequency and next-word model loads");
   String[][] want={{"me","tyoing","typing"},{"predictive","csn","can"},{"be","mae","made"},{"be","mas","made"},{"that","sho","should"},{"error","someti","sometimes"},{"sometimes","wh","when"},{"the","spac","space"},{"space","ba","bar"},{"this","fir","for"},{"i","videod","video"},{"made","bett","better"},{"","helo","hello"},{"","keyb","keyboard"}};

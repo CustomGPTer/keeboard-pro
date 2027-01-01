@@ -1,6 +1,6 @@
 # Required bundled component notices
 
-KeeBoard application source, UI, gesture handling, lexical ranking, clipboard controls and artwork generation were written independently for Jon Jackson. No HeliBoard, FlorisBoard, AnySoftKeyboard, FUTO or Gboard application code is included.
+KeeBoard application source, UI, gesture handling, lexical ranking, clipboard controls and artwork generation are original work, copyright Jonathan Jackson. No HeliBoard, FlorisBoard, AnySoftKeyboard, FUTO or Gboard application code is included.
 
 These separate components retain their own required notices, shown in About → Licences:
 
